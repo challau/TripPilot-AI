@@ -48,3 +48,58 @@ Submit this body to `POST /trips` after signing in. Use the returned `data._id` 
 ```
 
 The planner accepts one to 24 travellers and trips of up to 30 calendar days. Optional fields include `accommodation`, `transportation` and `notes`. The schemas in [tripValidator.js](../backend/validators/tripValidator.js) define the supported currencies, styles and limits.
+
+## Proposed contracts for the full personal travel agent
+
+The public and signed-in routes above exist at commit `3b0a1d3`. The contracts below describe the target for implementation. A provider-backed route is usable only within the advertised capability and geographic scope.
+
+### Shared draft and confirmations
+
+Extend `POST /agent/chat` to accept exactly one of `message` or structured `fields`, plus an optional owned `conversationId` or `tripId`. Both entry points call the same planning coordinator. The server creates the draft ID and returns the canonical fields, missing information, current versions and an outcome. Resume with `GET /agent/conversations/:id`. The form never needs to reconstruct a draft from personal details in a query string.
+
+A proposed first-turn response would look like this. Identifiers are shortened for readability.
+
+```json
+{
+  "success": true,
+  "data": {
+    "outcome": "clarification",
+    "conversationId": "<conversation-id>",
+    "draftId": "<draft-id>",
+    "draftVersion": 1,
+    "fields": { "destination": "Goa" },
+    "missing": ["startDate", "endDate", "travellers", "budget", "origin"],
+    "question": "Which dates would you like to travel?"
+  }
+}
+```
+
+Use `POST /agent/conversations/:id/proposals/:proposalId/apply` for an explicit confirmation. Provide `Idempotency-Key` and applicable `expectedDraftVersion`, `expectedTripVersion` and `expectedPlanVersion`. Success returns the owned trip/plan IDs, current versions and `applied_change`. Reusing the key and payload replays the result. Reusing a key for different content or applying an old proposal returns 409. A declined suggestion performs no trip write. Direct `POST /trips` and `POST /itinerary/generate` remain compatible entry points into the same business services.
+
+### Proposed owner-only API groups
+
+| Method and path | Inputs | Outcome and failure behavior |
+| --- | --- | --- |
+| `GET /trips/:id/today` | Owned trip ID | Destination-local date, zone, applicable day, completed/remaining activity IDs and trip state. Before departure or after completion, return a typed state with the next relevant view. |
+| `GET /trips/:id/weather` | Owned trip and its dates | Return covered dates, source, retrieval and missing dates. Refresh stale observations within a quota independently of the plan. |
+| `POST /trips/:id/nearby` | Exactly one of stop ID, chosen area, or an explicitly consented coordinate pair. Bounded radius and category. | Scoped attractions/restaurants with attribution, or a manual-anchor fallback. Keep exact coordinates out of URLs, logs and stored chat. Directions use a validated external link for a selected result. |
+| `GET /trips/:id/options`, `POST /trips/:id/options/refresh` | Kind `flight`, `train`, `bus` or `hotel`. Search dates, party and occupancy must agree with the trip. | Normalized permitted results, coverage, mode, source and freshness. Include fee/baggage/room/cancellation basis as applicable. Disable unverified providers and offer an explanation. |
+| `POST /trips/:id/options/compare` | Two or more bounded option IDs belonging to the same owned search | Return comparable totals or specific reasons for partial comparison. Expired offers require refresh before ranking. Chat uses the same service. |
+| `GET /trips/:id/budget` | Owned trip | Group limit, estimated and actual totals, remaining planned and remaining actual amounts, currency and category breakdown. |
+| `GET /trips/:id/expenses`, `POST /trips/:id/expenses` | Cursor for list. Create accepts category, positive `amountMinor`, trip currency, local date and optional note. | Return owned ledger page (200) or one saved expense (201). Idempotency key deduplicates retries. |
+| `PATCH /trips/:id/expenses/:expenseId`, `DELETE /trips/:id/expenses/:expenseId` | Matching trip/expense and expected expense version | Update (200) or delete (204) and reconcile budget totals. Parent and expense must match the session. |
+| `GET /me/preferences`, `PUT /me/preferences` | Replacement includes expected version, typed entries and explicit approval for retained values. | Read or replace approved defaults. An empty set clears them. |
+| `GET /me/favourites`, `PUT /me/favourites/:placeKey`, `DELETE /me/favourites/:placeKey` | A public guide or a resolved place already saved by the owner | List, add once or remove. A saved destination never confers consent for personal profiling. |
+| `POST /auth/password/forgot`, `POST /auth/password/reset` | Email or single-use token and new password | Uniform accepted response for recovery initiation. Consume token once and revoke prior sessions on reset. |
+| `DELETE /me` | Recent reauthentication and explicit confirmation | Revoke access and acknowledge the documented deletion/purge process. |
+| `GET/POST /trips/:id/bookings`, `DELETE /trips/:id/bookings/:bookingId` · later | Owner-reported reference or approved authenticated import | Personal reservation records only. An actual order/change/cancellation would require a separate partner and confirmation contract. |
+
+Extend `PUT /itinerary/:id` with stable activity IDs, progress and expected itinerary version. Apply the remaining-plan policy to in-trip proposals. Extend trip updates with client-visible expected version and creates with an idempotency key. Add cursor/limit to trip and conversation lists. For compatibility, keep the `data` array and add `meta.nextCursor` to the envelope, and update the Axios parsing path to expose pagination when requested.
+
+### Errors, modes and money
+
+- Keep success envelopes and documented empty 204 responses. Return 400 for invalid data, 401 for a missing/expired session, 403 for a rejected browser origin, 404 for inaccessible records, 409 for conflicts, 413 for an oversized request, 429 for throttling and 503 for unavailable required storage. A safe error includes a code, a useful message and a request ID where available.
+- A successful optional lookup may return `status=unavailable` or `partial` with a reason and coverage, even if the trip is usable. Distinguish zero results, disabled provider and expired prior results. The canonical evidence labels and provider conditions are in the integration specification.
+- Proposed expense amounts are integers in the currency's minor unit. For INR, `45050` means ₹450.50. Existing trip creation uses major-unit `budget`. Version or document its transition to `budgetMinor`, reject inconsistent amounts, and preserve older records during migration.
+
+[Data definitions](DATABASE_SCHEMA.md) · [Provider results](EXTERNAL_INTEGRATIONS.md) · [Contract verification](TESTING_STRATEGY.md)
