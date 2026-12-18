@@ -9,7 +9,7 @@ export async function seedCatalog() {
 }
 
 export async function searchDestinations({ query = '', interest = '', maxDailyInr } = {}) {
-  const stored = await Destination.find({}).limit(200).lean();
+  const stored = Destination.db.readyState === 1 ? await Destination.find({}).limit(200).lean() : [];
   const bySlug = new Map(catalog.map((entry) => [entry.slug, entry]));
   for (const entry of stored) bySlug.set(entry.slug, entry);
 

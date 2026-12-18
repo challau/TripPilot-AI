@@ -1,4 +1,4 @@
-import { CloudSun, Hotel, Map, Plane, Utensils } from 'lucide-react';
+import { CloudSun, Hotel, Lightbulb, Map, Plane, Utensils } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatDate } from '../../utils/formatDate.js';
 
@@ -11,8 +11,8 @@ function Offers({ data, kind }) {
   </div>;
 }
 
-export default function TravelNotes({ plan }) {
-  const map = plan.coordinates?.length === 2 ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(plan.coordinates.join(',')) : null;
+export default function TravelNotes({ plan, destination }) {
+  const target = encodeURIComponent(plan.coordinates?.length === 2 ? plan.coordinates.join(',') : destination);
   return <div className="detail-grid travel-notes">
     <article className="panel"><h2><Hotel size={21} aria-hidden="true" />Where to stay</h2><p>{plan.accommodation}</p><Offers data={plan.providers?.hotels} kind="hotel" /></article>
     <article className="panel"><h2><Plane size={21} aria-hidden="true" />Getting around</h2><p>{plan.transportation}</p><Offers data={plan.providers?.flights} kind="flight" /></article>
@@ -25,11 +25,14 @@ export default function TravelNotes({ plan }) {
     <article className="panel"><h2><Map size={21} aria-hidden="true" />Places to visit</h2>
       {plan.attractions.length ? <ul className="simple-list">{plan.attractions.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Use the suggested activities to start exploring the area.</p>}
       {plan.providers?.places && <p className="source-note">Includes results from {plan.providers.places}.</p>}
-      {map && <a className="inline-link" href={map} target="_blank" rel="noreferrer">Open destination map</a>}
+      <div className="button-row">
+        <a className="inline-link" href={'https://www.google.com/maps/search/?api=1&query=' + target} target="_blank" rel="noreferrer">Open Google Maps</a>
+        <a className="inline-link" href={'https://www.google.com/maps/dir/?api=1&destination=' + target} target="_blank" rel="noreferrer">Directions</a>
+      </div>
     </article>
     <article className="panel"><h2><Utensils size={21} aria-hidden="true" />Food to try</h2>
       {plan.food.length ? <ul className="simple-list">{plan.food.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Ask the assistant for places to eat around your stops.</p>}
     </article>
-    <article className="panel"><h2>Travel tips</h2><ul className="simple-list">{plan.travelTips.map((item) => <li key={item}>{item}</li>)}</ul></article>
+    <article className="panel"><h2><Lightbulb size={21} aria-hidden="true" />Travel tips</h2><ul className="simple-list">{plan.travelTips.map((item) => <li key={item}>{item}</li>)}</ul></article>
   </div>;
 }

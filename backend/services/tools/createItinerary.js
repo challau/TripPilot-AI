@@ -34,19 +34,20 @@ function draftDays(trip, guide, places) {
   });
 }
 
-export async function createItinerary(trip) {
+export async function createItinerary(trip, { usePrivateProviders = true } = {}) {
   const guide = await getGuide(trip.destination);
-  const [weather, flights, hotels, places] = await Promise.all([
+  const [weather, flights, hotels, places, estimatedExpenses] = await Promise.all([
     forecast({ destination: trip.destination, startDate: trip.startDate, endDate: trip.endDate, coordinates: guide?.coordinates }),
-    findFlights(trip, guide?.airport),
-    findHotels(trip, guide?.airport),
-    findPlaces(trip.destination, 'top sights'),
+    usePrivateProviders ? findFlights(trip, guide?.airport) : null,
+    usePrivateProviders ? findHotels(trip, guide?.airport) : null,
+    usePrivateProviders ? findPlaces(trip.destination, 'top sights') : {},
+    calculateBudget(trip, guide),
   ]);
   const liveSights = places.items?.map((place) => place.name) ?? [];
   return {
     overview: guide?.description ?? 'A flexible ' + trip.travelStyle.toLowerCase() + ' trip to ' + trip.destination + ' from ' + trip.origin + '.',
     days: draftDays(trip, guide, liveSights),
-    estimatedExpenses: calculateBudget(trip, guide),
+    estimatedExpenses,
     travelTips: [
       'Confirm opening hours, entry requirements and transport schedules before departure.',
       'Treat the budget as a planning estimate. Refresh live quotes before paying.',

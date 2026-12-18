@@ -12,6 +12,9 @@ export function createSessions({ secret = localSecret, secure = false } = {}) {
   const claims = { issuer: 'trippilot-api', audience: 'trippilot-web' };
 
   return {
+    hasCookie(request) {
+      return Boolean(request.cookies[cookieName]);
+    },
     set(response, user) {
       const token = jwt.sign({}, secret, { ...claims, algorithm: 'HS256', subject: String(user._id), expiresIn: '7d' });
       response.cookie(cookieName, token, { ...options, maxAge });

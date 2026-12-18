@@ -32,15 +32,15 @@ async function runModel({ message, history, trip, intent }) {
   return parseResponse(response.content);
 }
 
-export async function runAgent({ message, history, trip, itinerary }) {
+export async function runAgent({ message, history, trip, itinerary, usePrivateProviders = true }) {
   const intent = planIntent(message, trip, history);
   if (intent === 'plan') return { ...tripDraft(message, history), source: 'Planning mode' };
-  if (llmConfigured() && !['activity', 'dates'].includes(intent)) {
+  if (usePrivateProviders && llmConfigured() && !['activity', 'dates'].includes(intent)) {
     try {
       return { content: await runModel({ message, history, trip, intent }), source: 'AI assistant' };
     } catch {
       // Preserve planning actions when the model or its response is unavailable.
     }
   }
-  return { ...await planningReply({ message, history, trip, itinerary, intent }), source: 'Planning mode' };
+  return { source: 'Planning mode', ...await planningReply({ message, history, trip, itinerary, intent, usePrivateProviders }) };
 }

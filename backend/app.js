@@ -9,6 +9,7 @@ import { agentRoutes } from './routes/agentRoutes.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { destinationRoutes } from './routes/destinationRoutes.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
+import { researchRoutes } from './routes/researchRoutes.js';
 import { itineraryRoutes } from './routes/itineraryRoutes.js';
 import { tripRoutes } from './routes/tripRoutes.js';
 import { createSessions } from './services/auth/session.js';
@@ -20,7 +21,12 @@ export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, ses
 
   if (proxyHops) app.set('trust proxy', proxyHops);
   app.disable('x-powered-by');
-  app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
+  app.use(helmet({ contentSecurityPolicy: { directives: {
+    upgradeInsecureRequests: null,
+    scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+    workerSrc: ["'self'"],
+    connectSrc: ["'self'", 'https://huggingface.co', 'https://*.huggingface.co', 'https://*.hf.co', 'https://raw.githubusercontent.com'],
+  } } }));
 
   const api = express.Router();
   api.use(cors({ origin: allowedOrigins, credentials: true }));
@@ -36,10 +42,15 @@ export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, ses
   api.use(cookieParser());
   api.use(createHealthRouter(checkDatabase));
   api.use(limit(180, 1));
+  api.use('/destinations', destinationRoutes);
+  api.use('/travel', researchRoutes);
+  api.use(['/auth', '/trips', '/itinerary', '/agent'], async (req, _res, next) => {
+    if (req.originalUrl.split('?')[0] === '/api/auth/logout' || await checkDatabase()) return next();
+    throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Accounts and saved trips are temporarily unavailable. You can still plan a guest trip.');
+  });
   api.use('/auth', authRoutes(sessions));
   api.use('/trips', tripRoutes(sessions));
   api.use('/itinerary', itineraryRoutes(sessions));
-  api.use('/destinations', destinationRoutes);
   api.use('/agent', agentRoutes(sessions));
   api.use(notFound);
   app.use('/api', api);

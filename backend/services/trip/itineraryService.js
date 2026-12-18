@@ -31,7 +31,7 @@ export async function updateItinerary(userId, planId, edit) {
   }
   const saved = await Itinerary.findOneAndUpdate(
     { _id: planId, tripRevision: trip.revision, updatedAt: plan.updatedAt },
-    { $set: edit }, { new: true, runValidators: true },
+    { $set: edit }, { returnDocument: 'after', runValidators: true },
   );
   if (!saved) throw new AppError(409, 'PLAN_CHANGED', 'The itinerary changed. Reload it and try again.');
   return saved;

@@ -10,13 +10,14 @@ function locationPart(value) {
 }
 
 export function tripDraft(message, history) {
-  const earlier = history.filter((item) => item.role === 'user').at(-1)?.content ?? '';
-  const text = /\d{4}-\d{2}-\d{2}/.test(message) && /\b(?:plan|trip|travel)\b/i.test(earlier) ? earlier + '\n' + message : message;
+  const text = message;
   const route = text.match(/\bfrom\s+([\p{L}\p{M}\s'-]+?)\s+to\s+([\p{L}\p{M}\s'-]+?)(?=\s+(?:with|for|on|from|under|next|and|between)\b|[\n.,!?]|$)/iu);
   const reverse = text.match(/\b(?:trip|travel|travelling|going|head)\s+to\s+([\p{L}\p{M}\s'-]+?)\s+from\s+([\p{L}\p{M}\s'-]+?)(?=\s+(?:with|for|on|under|next|and|between)\b|[\n.,!?]|$)/iu);
   const matchedGuide = catalog.find((entry) => new RegExp('\\b' + entry.name + '\\b', 'i').test(text));
   const origin = locationPart(route?.[1] ?? reverse?.[2] ?? text.match(/\bfrom\s+([\p{L}\p{M} '-]+?)(?=\s+(?:for|with|on|under|and|next)\b|[\n.,!?]|$)/iu)?.[1]);
-  const destination = locationPart(route?.[2] ?? reverse?.[1] ?? matchedGuide?.name);
+  const destination = locationPart(route?.[2] ?? reverse?.[1] ??
+    text.match(/\b(?:trip to|visit|days? in|cost in|weather in|near|restaurants? in|directions to|attractions? in|see in|hotels? in|map of|things to do in|flights? to)\s+([\p{L}\p{M} '-]+?)(?=\s+(?:with|for|on|from|under|and|next|today|tomorrow|cost|in (?:INR|USD|EUR|GBP|JPY|AUD|SGD))\b|[\n.,!?]|$)/iu)?.[1] ??
+    text.match(/\bplan (?:a |my )?([\p{L}\p{M} '-]+?) trip\b/iu)?.[1] ?? matchedGuide?.name);
   const dates = text.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
   const passengers = quantity(text.match(new RegExp(numberPattern + '\\s+(?:travell?ers|people|adults|guests|of us)\\b', 'i'))?.[1]);
   const companions = quantity(text.match(new RegExp('\\bwith\\s+' + numberPattern + '\\s+(?:friends?|companions?|family members?)\\b', 'i'))?.[1]);
@@ -28,7 +29,8 @@ export function tripDraft(message, history) {
   const travelStyle = /\badventure\b/i.test(text) ? 'Adventure' : /\bbackpack\w*\b/i.test(text) ? 'Backpacking' : /\bluxury\b/i.test(text) ? 'Luxury' : undefined;
   const travellers = passengers || (companions ? companions + 1 : 0);
 
-  const fields = {};
+  const previous = history.at(-1)?.proposal;
+  const fields = previous?.type === 'tripDraft' && !/\b(?:plan|create|new trip)\b/i.test(text) ? { ...previous.fields } : {};
   if (origin) fields.origin = origin;
   if (destination) fields.destination = destination;
   if (dates[0]) fields.startDate = dates[0];
@@ -41,12 +43,12 @@ export function tripDraft(message, history) {
 
   if (!Object.keys(fields).length) return { content: 'Tell me where you are leaving from, where you want to go, how many travellers, and your group budget. Include dates if you have them.' };
 
-  const routeText = [origin && 'from ' + origin, destination && 'to ' + destination].filter(Boolean).join(' ');
+  const routeText = [fields.origin && 'from ' + fields.origin, fields.destination && 'to ' + fields.destination].filter(Boolean).join(' ');
   const summary = [
     routeText,
-    travellers && travellers + ' travellers',
-    duration && duration + ' days',
-    fields.budget && new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(budget) + ' group budget',
+    fields.travellers && fields.travellers + ' travellers',
+    fields.days && fields.days + ' days',
+    fields.budget && new Intl.NumberFormat('en-IN', { style: 'currency', currency: fields.currency }).format(fields.budget) + ' group budget',
   ].filter(Boolean).join(' · ');
   return {
     content: (summary ? 'I drafted a trip ' + summary + '. ' : 'I’ve added the details you provided to a trip draft. ') + 'Review the draft and fill in any remaining dates or preferences to create your itinerary.',

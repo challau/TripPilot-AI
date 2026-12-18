@@ -1,10 +1,13 @@
 import { ArrowRight, Eye, EyeOff, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/authState.js';
 import { ErrorNotice } from './Feedback.jsx';
 
 export default function AuthForm({ registering }) {
+  const nameId = useId();
+  const emailId = useId();
+  const passwordId = useId();
   const { user, loading, authenticate } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,17 +36,16 @@ export default function AuthForm({ registering }) {
 
   return <section className="shell auth-layout">
     <div className="auth-form-panel">
-      <span className="eyebrow">{registering ? 'Start planning' : 'Your trips'}</span>
       <h1>{registering ? 'Create an account' : 'Log in'}</h1>
       <p>{registering ? 'Save your plans and pick up where you left off.' : 'Open your saved trips and keep planning.'}</p>
       <form className="stack" onSubmit={submit}>
-        {registering && <label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={80} required placeholder="Your name" /></label>}
-        <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" /></label>
+        {registering && <div><label htmlFor={nameId}>Full name</label><input id={nameId} name="name" autoComplete="name" minLength={2} maxLength={80} required placeholder="Your name" /></div>}
+        <div><label htmlFor={emailId}>Email address</label><input id={emailId} name="email" type="email" autoComplete="email" autoCorrect="off" autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="you@example.com" /></div>
         <div>
-          <label htmlFor="password">Password</label>
+          <label htmlFor={passwordId}>Password</label>
           <div className="password-field">
-            <input name="password" id="password" type={visible ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} minLength={8} maxLength={72} required placeholder={registering ? 'At least 8 characters' : 'Your password'} />
-            <button type="button" className="icon-button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+            <input name="password" id={passwordId} type={visible ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} minLength={8} maxLength={72} required placeholder={registering ? 'At least 8 characters' : 'Your password'} />
+            <button type="button" className="icon-button" aria-pressed={visible} aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
           </div>
         </div>
         <ErrorNotice message={error} />

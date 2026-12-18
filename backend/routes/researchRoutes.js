@@ -1,0 +1,52 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validated, validateBody } from '../middleware/validateMiddleware.js';
+import { limit } from '../middleware/rateLimitMiddleware.js';
+import { searchTerm as term, estimateInput, affordableInput } from '../validators/researchValidator.js';
+import { getGuide } from '../services/tools/searchDestinations.js';
+import { affordableDestinations } from '../services/tools/affordableDestinations.js';
+import { searchPlaces } from '../services/tools/searchPlaces.js';
+import { estimateBudget } from '../services/tools/calculateBudget.js';
+import { searchLocations, nearbyLandmarks } from '../services/travel/locationSearch.js';
+import { tripInput } from '../validators/tripValidator.js';
+import { guestChatInput } from '../validators/chatValidator.js';
+import { createItinerary } from '../services/tools/createItinerary.js';
+import { runAgent } from '../services/ai/agent.js';
+import { planIntent } from '../services/ai/agentPlanner.js';
+
+const coordinate = (limit) => z.string().trim().regex(/^[+-]?\d+(?:\.\d+)?$/).pipe(z.coerce.number().min(-limit).max(limit));
+const point = z.strictObject({ lat: coordinate(90), lon: coordinate(180) });
+
+export const researchRoutes = Router();
+researchRoutes.use(limit(45, 1));
+researchRoutes.post('/preview', limit(10, 1), validateBody(tripInput), async (req, res) => {
+  const data = await createItinerary(req.validated, { usePrivateProviders: false });
+  res.json({ success: true, data });
+});
+researchRoutes.post('/ask', limit(20, 1), validateBody(guestChatInput), async (req, res) => {
+  const { message, history, preferDevice } = req.validated;
+  if (preferDevice && planIntent(message, null, history) === 'general') {
+    return res.json({ success: true, data: { kind: 'device-request', history: history.slice(-4) } });
+  }
+  const data = await runAgent({ message, history, usePrivateProviders: false });
+  res.json({ success: true, data });
+});
+researchRoutes.get('/locations', async (req, res) => {
+  const { q } = validated(z.strictObject({ q: term }), req.query);
+  res.json({ success: true, data: await searchLocations(q) });
+});
+researchRoutes.get('/nearby', async (req, res) => {
+  const { lat, lon } = validated(point, req.query);
+  res.json({ success: true, data: await nearbyLandmarks(lat, lon) });
+});
+researchRoutes.get('/places', async (req, res) => {
+  const { destination, query } = validated(z.strictObject({ destination: term, query: term.default('attractions') }), req.query);
+  res.json({ success: true, data: await searchPlaces({ destination, query }, { usePrivateProviders: false }) });
+});
+researchRoutes.post('/estimate', validateBody(estimateInput), async (req, res) => {
+  const guide = await getGuide(req.validated.destination);
+  res.json({ success: true, data: await estimateBudget(req.validated, guide) });
+});
+researchRoutes.post('/affordable', validateBody(affordableInput), async (req, res) => {
+  res.json({ success: true, data: await affordableDestinations(req.validated) });
+});

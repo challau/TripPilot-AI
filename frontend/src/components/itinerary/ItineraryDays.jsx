@@ -1,4 +1,4 @@
-import { CalendarDays, Pencil } from 'lucide-react';
+import { CalendarDays, Check, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { tripService } from '../../services/tripService.js';
 import { formatDate } from '../../utils/formatDate.js';
@@ -37,7 +37,7 @@ export default function ItineraryDays({ plan, onSave }) {
       <div className="day-header"><span className="day-count">Day {dayIndex + 1}</span><span>{formatDate(day.date)}</span></div>
       <h3>{day.title}</h3>
       {day.activities.map((activity, index) => <div className="activity" key={activity.slot + index}>
-        <span>{activity.slot}</span>
+        <span className="activity-slot">{activity.slot}</span>
         {editing ? <div className="stack">
           <label>Activity title<input name={'title-' + dayIndex + '-' + index} defaultValue={activity.title} required maxLength={140} /></label>
           <label>Notes<textarea name={'detail-' + dayIndex + '-' + index} rows={2} defaultValue={activity.detail} required maxLength={400} /></label>
@@ -48,10 +48,10 @@ export default function ItineraryDays({ plan, onSave }) {
 
   return <section className="itinerary-days">
     <div className="section-title"><h2><CalendarDays size={22} aria-hidden="true" />Day-by-day itinerary</h2>
-      {!editing && <button className="button secondary small" type="button" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden="true" />Edit activities</button>}
+      {onSave && !editing && <button className="button secondary small" type="button" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden="true" />Edit activities</button>}
     </div>
     {editing ? <form className="stack" onSubmit={save}>{timeline}<ErrorNotice message={error} />
-      <div className="button-row"><button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save itinerary'}</button>
+      <div className="button-row"><button type="submit" className="button" disabled={busy}><Check size={17} aria-hidden="true" />{busy ? 'Saving…' : 'Save itinerary'}</button>
         <button type="button" className="button secondary" disabled={busy} onClick={() => { setError(''); setEditing(false); }}>Cancel</button></div>
     </form> : timeline}
   </section>;

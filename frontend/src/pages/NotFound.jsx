@@ -1,12 +1,11 @@
-import { Compass } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { EmptyState } from '../components/common/Feedback.jsx';
 
 export default function NotFound() {
-  return <section className="shell page">
+  return <section className="shell page missing-page">
     <h1>Page not found</h1>
-    <EmptyState icon={Compass} title="Let’s get you back on track">
-      <Link className="button" to="/">Go to TripPilot home</Link>
-    </EmptyState>
+    <p>This address doesn’t lead to a TripPilot page.</p>
+    <div className="button-row"><Link className="button" to="/">Go to TripPilot home<ArrowRight size={17} aria-hidden="true" /></Link>
+      <Link className="text-link" to="/dashboard">Open my trips</Link></div>
   </section>;
 }

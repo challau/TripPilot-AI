@@ -1,8 +1,10 @@
-import { Compass, MessageCircle, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { ArrowRight, Compass, Plus, Send, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import DeviceModelControl from '../components/chat/DeviceModelControl.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState, ErrorNotice, Loading } from '../components/common/Feedback.jsx';
 import { useTripState } from '../context/tripState.js';
+import { useAuth } from '../context/authState.js';
 import { useChat } from '../hooks/useChat.js';
 import { useRemote } from '../hooks/useRemote.js';
 import { useTrips } from '../hooks/useTrips.js';
@@ -15,27 +17,42 @@ const examples = {
   general: ['Plan a Goa trip from Bengaluru for 3 travellers with ₹25,000', 'Find a destination under ₹5,000 per day', 'What should I see in Kyoto?'],
 };
 
-function AssistantSession({ tripId, initial }) {
-  const chat = useChat(initial);
-  const trips = useTrips();
+const noHistory = async () => [];
+
+function AssistantSession({ tripId, initial, guest }) {
+  const chat = useChat(initial, guest);
+  const trips = useTrips(!guest);
   const { refreshTrips } = useTripState();
   const [selectedTrip, setSelectedTrip] = useState(tripId ?? '');
   const [historyRevision, setHistoryRevision] = useState(0);
-  const history = useRemote(historyRevision, chatService.list);
+  const history = useRemote(historyRevision, guest ? noHistory : chatService.list);
   const [draft, setDraft] = useState('');
   const [action, setAction] = useState({ busy: false, error: '', message: '' });
+  const lastCompositionEndAt = useRef(null);
   const currentTripId = chat.conversation ? chat.conversation.tripId || '' : selectedTrip;
   const currentTrip = trips.data?.find((trip) => trip._id === currentTripId);
   const latest = chat.conversation?.messages.at(-1);
+  const messages = useRef(null);
+  useEffect(() => {
+    if (messages.current) messages.current.scrollTop = messages.current.scrollHeight;
+  }, [latest, chat.busy]);
 
   async function send(text) {
     const message = text.trim();
-    if (!message || chat.busy) return;
+    if (!message || chat.busy || action.busy) return;
     setDraft('');
     setAction({ busy: false, error: '', message: '' });
     const saved = await chat.send(message, currentTripId);
     if (saved) setHistoryRevision((value) => value + 1);
     else setDraft(message);
+  }
+
+  function handleComposerKeyDown(event) {
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    if (event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (lastCompositionEndAt.current !== null && Math.abs(event.timeStamp - lastCompositionEndAt.current) < 50) return;
+    event.currentTarget.form?.requestSubmit();
   }
 
   async function apply(proposal) {
@@ -83,18 +100,20 @@ function AssistantSession({ tripId, initial }) {
   return <div className="assistant-layout">
     <aside className="panel chat-sidebar">
       <button type="button" className="button secondary" disabled={chat.busy || action.busy} onClick={startNew}><Plus size={18} aria-hidden="true" />New conversation</button>
+      {guest ? <p className="source-note">Guest chats close when you leave this page. Sign in to keep a conversation or attach a trip.</p> : <>
       <h2>Recent chats</h2>
       {history.loading && <Loading>Loading history…</Loading>}
       <ErrorNotice message={history.error} />
       {!history.loading && !history.error && !history.data?.length && <p className="source-note">Your saved conversations appear here.</p>}
       <nav aria-label="Conversation history">{history.data?.map((item) =>
-        <Link key={item._id} className={chat.conversation?._id === item._id ? 'active' : ''} to={'/assistant?' + new URLSearchParams({ conversation: item._id })}>{item.title}</Link>
+        <Link key={item._id} className={chat.conversation?._id === item._id ? 'active' : ''} aria-current={chat.conversation?._id === item._id ? 'page' : undefined} to={'/assistant?' + new URLSearchParams({ conversation: item._id })}>{item.title}</Link>
       )}</nav>
+      </>}
     </aside>
     <div className="panel chat-panel">
       <div className="chat-toolbar">
-        <div className="brand-chat"><span className="tile-icon"><Sparkles size={22} aria-hidden="true" /></span><div><strong>TripPilot assistant</strong><span>{currentTrip ? 'Planning for ' + currentTrip.destination : 'Trip questions and ideas'}</span></div></div>
-        {chat.conversation
+        <div className="brand-chat"><div><strong>{currentTrip ? currentTrip.destination : 'General planning'}</strong><span>{currentTrip ? 'Trip conversation' : 'Destination research and new trips'}</span></div></div>
+        {guest ? <span className="pill">Guest chat</span> : chat.conversation
           ? <details className="chat-remove"><summary className="icon-button" aria-label="Conversation actions"><Trash2 size={17} aria-hidden="true" /></summary><button className="button danger small" type="button" disabled={chat.busy || action.busy} onClick={remove}>Delete conversation</button></details>
           : <label className="chat-trip-label"><span>Trip context</span>
             <select value={selectedTrip} disabled={chat.busy} onChange={(event) => setSelectedTrip(event.target.value)}>
@@ -103,52 +122,60 @@ function AssistantSession({ tripId, initial }) {
             </select>
           </label>}
       </div>
-      <div className="chat-messages" aria-live="polite" aria-busy={chat.busy}>
+      <DeviceModelControl />
+      <div ref={messages} className="chat-messages" aria-live="polite" aria-busy={chat.busy}>
         {!chat.conversation?.messages.length && !chat.pendingMessage && <EmptyState icon={Compass} title="What are you planning?">
-          <p>Ask for ideas or attach a saved trip to discuss its budget, places, weather, or itinerary.</p>
+          <p>Ask about places, weather or costs. Enable on-device AI for other questions.</p>
           <div className="chat-suggestions">{examples[currentTripId ? 'trip' : 'general'].map((example) =>
             <button className="chip" key={example} type="button" disabled={chat.busy} onClick={() => send(example)}>{example}</button>)}</div>
         </EmptyState>}
         {chat.conversation?.messages.map((message) => <div key={message._id} className={'chat-message ' + message.role}>
           <span className="message-by">{message.role === 'assistant' ? 'TripPilot' : 'You'}{message.source && <span className="pill">{message.source}</span>}</span>
           <p>{message.content}</p>
+          {message.sourceUrl && <a className="inline-link" href={message.sourceUrl} target="_blank" rel="noreferrer">
+            {message.sourceUrl.startsWith('https://www.google.com/maps/') ? 'Open Google Maps' : 'Read the source'}
+          </a>}
         </div>)}
         {chat.pendingMessage && <div className="chat-message user"><span className="message-by">You</span><p>{chat.pendingMessage}</p></div>}
         {chat.busy && <Loading>Working on your request…</Loading>}
       </div>
       {latest?.proposal?.type === 'tripDraft' && <div className="chat-proposal">
-        <Link className="button secondary small" to={'/plan?' + new URLSearchParams(latest.proposal.fields)}>Review trip draft</Link>
+        <Link className="button light small" to={'/plan?' + new URLSearchParams(latest.proposal.fields)}>Review trip draft<ArrowRight size={15} aria-hidden="true" /></Link>
       </div>}
       {latest?.proposal && latest.proposal.type !== 'tripDraft' && currentTripId && <div className="chat-proposal">
-        <button type="button" className="button secondary small" disabled={chat.busy || action.busy || Boolean(action.message)} onClick={() => apply(latest.proposal)}>Apply {latest.proposal.type === 'dates' ? 'new dates' : 'activity change'}</button>
+        <button type="button" className="button light small" disabled={chat.busy || action.busy || Boolean(action.message)} onClick={() => apply(latest.proposal)}>Apply {latest.proposal.type === 'dates' ? 'new dates' : 'activity change'}<ArrowRight size={15} aria-hidden="true" /></button>
         <Link className="text-link" to={'/trips/' + currentTripId}>Open trip</Link>
       </div>}
       {action.message && <p className="notice" role="status">{action.message}</p>}
       <ErrorNotice message={chat.error || action.error} />
       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); send(draft); }}>
-        <label className="sr-only" htmlFor="chat-message">Message the travel assistant</label>
-        <textarea id="chat-message" rows={2} value={draft} maxLength={1600} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about a destination or tell me what to change…" />
+        <label className="visually-hidden" htmlFor="chat-message">Message the travel assistant</label>
+        <textarea id="chat-message" rows={2} value={draft} maxLength={1600} enterKeyHint="send" onCompositionEnd={(event) => { lastCompositionEndAt.current = event.timeStamp; }} onKeyDown={handleComposerKeyDown} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about a destination or tell me what to change…" />
         <button className="button" type="submit" disabled={chat.busy || action.busy || !draft.trim()}><Send size={17} aria-hidden="true" />Send</button>
       </form>
+      <span className="chat-hint">Press Enter to send · Shift+Enter for a new line</span>
     </div>
   </div>;
 }
 
-function AssistantPage({ conversationId, tripId }) {
+function AssistantPage({ conversationId, tripId, guest }) {
   const load = useCallback((signal) => conversationId ? chatService.read(conversationId, signal) : Promise.resolve(null), [conversationId]);
   const { data, error, loading } = useRemote(conversationId ?? 'new', load);
 
   return <section className="shell page">
-    <div className="page-heading"><span className="eyebrow"><MessageCircle size={16} aria-hidden="true" /> Personal travel agent</span><h1>Travel assistant</h1><p>Plan in conversation, ask about a destination, or revise a saved trip.</p></div>
+    <div className="page-heading"><h1>Travel assistant</h1><p>{guest ? 'Ask a question or start a trip draft. This guest chat closes when you leave.' : 'Start a plan in conversation or choose a saved trip to discuss changes.'}</p></div>
     {loading && <Loading>Opening the assistant…</Loading>}
     <ErrorNotice message={error} />
     {error && <Link className="text-link" to="/assistant">Start a conversation</Link>}
-    {!error && !loading && <AssistantSession initial={data} tripId={tripId} />}
+    {!error && !loading && <AssistantSession initial={data} tripId={tripId} guest={guest} />}
   </section>;
 }
 
 export default function AITravelAssistant() {
   const [params] = useSearchParams();
+  const { user, loading } = useAuth();
+  if (loading) return <Loading />;
+  if (!user) return <AssistantPage key="guest" guest />;
   const tripId = params.get('trip');
   const conversationId = params.get('conversation');
   return <AssistantPage key={conversationId ?? tripId ?? 'new'} conversationId={conversationId} tripId={tripId} />;

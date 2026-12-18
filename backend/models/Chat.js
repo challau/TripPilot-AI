@@ -4,6 +4,7 @@ const message = new mongoose.Schema({
   role: { type: String, required: true, enum: ['user', 'assistant'] },
   content: { type: String, required: true, maxlength: 4000 },
   source: String,
+  sourceUrl: String,
   proposal: mongoose.Schema.Types.Mixed,
   createdAt: { type: Date, default: Date.now },
 }, { _id: true });

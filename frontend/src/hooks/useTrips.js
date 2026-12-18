@@ -2,7 +2,8 @@ import { useTripState } from '../context/tripState.js';
 import { tripService } from '../services/tripService.js';
 import { useRemote } from './useRemote.js';
 
-export function useTrips() {
+const empty = async () => [];
+export function useTrips(enabled = true) {
   const { revision } = useTripState();
-  return useRemote(revision, tripService.list);
+  return useRemote(enabled ? revision : 'guest', enabled ? tripService.list : empty);
 }

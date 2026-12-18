@@ -12,8 +12,8 @@ export default function AuthProvider({ children }) {
       try {
         const user = await authService.me(controller.signal);
         if (!controller.signal.aborted) setSession({ user, loading: false });
-      } catch {
-        if (!controller.signal.aborted) setSession({ user: null, loading: false });
+      } catch (error) {
+        if (!controller.signal.aborted) setSession({ user: null, loading: false, unavailable: error.code === 'DATABASE_UNAVAILABLE' });
       }
     }
     restoreSession();
@@ -27,7 +27,8 @@ export default function AuthProvider({ children }) {
 
   async function logout() {
     await authService.logout();
-    setSession({ user: null, loading: false });
+    // Discard private state before the route guard can redirect back to a trip.
+    window.location.replace('/');
   }
 
   return <AuthContext.Provider value={{ ...session, authenticate, logout }}>{children}</AuthContext.Provider>;

@@ -1,6 +1,8 @@
 import { Chat } from '../models/Chat.js';
 import { Itinerary } from '../models/Itinerary.js';
 import { runAgent } from '../services/ai/agent.js';
+import { planIntent } from '../services/ai/agentPlanner.js';
+import { recentMessages } from '../services/ai/agentMemory.js';
 import { getTrip, tripFields } from '../services/trip/tripService.js';
 import { validated } from '../middleware/validateMiddleware.js';
 import { id } from '../validators/tripValidator.js';
@@ -13,7 +15,7 @@ async function ownedChat(userId, conversationId) {
 }
 
 export async function chat(request, response) {
-  const { message, tripId, conversationId } = request.validated;
+  const { message, tripId, conversationId, preferDevice, deviceAnswer, expectedRevision } = request.validated;
   const userId = request.userId;
   const previous = conversationId ? await ownedChat(userId, conversationId) : null;
   if (previous && tripId && String(previous.tripId) !== tripId) {
@@ -23,12 +25,25 @@ export async function chat(request, response) {
   const trip = currentTripId ? await getTrip(userId, currentTripId) : null;
   const itinerary = trip ? await Itinerary.findOne({ tripId: currentTripId, tripRevision: trip.revision }).lean() : null;
   const history = previous?.messages ?? [];
-  const result = await runAgent({ message, history, trip: trip ? tripFields(trip) : null, itinerary });
+  const context = trip ? tripFields(trip) : null;
+  const deviceTurn = preferDevice && planIntent(message, context, history) === 'general';
+  if (deviceAnswer && (!deviceTurn || (previous && previous.updatedAt.toISOString() !== expectedRevision))) {
+    throw new AppError(409, 'CHAT_CHANGED', 'Reopen the conversation and send your question again.');
+  }
+  if (deviceTurn && !deviceAnswer) {
+    return response.json({ success: true, data: { kind: 'device-request',
+      revision: previous?.updatedAt.toISOString(), history: recentMessages(history).slice(-4),
+      trip: context && { origin: context.origin, destination: context.destination, startDate: context.startDate,
+        endDate: context.endDate, travellers: context.travellers, currency: context.currency, budget: context.budget } } });
+  }
+  const result = deviceTurn
+    ? { content: deviceAnswer, source: 'On-device AI' }
+    : await runAgent({ message, history, trip: context, itinerary });
   const messages = [{ role: 'user', content: message }, { role: 'assistant', ...result }];
   const saved = previous
     ? await Chat.findOneAndUpdate({ _id: previous._id, userId, updatedAt: previous.updatedAt }, {
       $push: { messages: { $each: messages, $slice: -80 } },
-    }, { new: true, runValidators: true })
+    }, { returnDocument: 'after', runValidators: true })
     : await Chat.create({ userId, tripId: currentTripId ?? null, title: message.slice(0, 70), messages });
   if (!saved) throw new AppError(409, 'CHAT_CHANGED', 'The conversation changed in another tab. Reopen it before sending again.');
   response.json({ success: true, data: saved });

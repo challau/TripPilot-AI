@@ -11,7 +11,7 @@ export async function saveTrip({ userId, tripId, revision, plan, approved }) {
     return await Itinerary.findOneAndUpdate(
       { tripId, tripRevision: { $lte: revision } },
       { $set: { ...plan, tripRevision: revision } },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;

@@ -6,6 +6,7 @@ import RequireAuth from './components/layout/RequireAuth.jsx';
 import { Loading } from './components/common/Feedback.jsx';
 
 const Explore = lazy(() => import('./pages/Explore.jsx'));
+const Research = lazy(() => import('./pages/Research.jsx'));
 const DestinationDetails = lazy(() => import('./pages/Explore.jsx').then((module) => ({ default: module.DestinationDetails })));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Register = lazy(() => import('./pages/Register.jsx'));
@@ -22,15 +23,16 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="explore" element={<Explore />} />
+          <Route path="research" element={<Research />} />
           <Route path="explore/:slug" element={<DestinationDetails />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="plan" element={<PlanTrip />} />
+          <Route path="assistant" element={<AITravelAssistant />} />
           <Route element={<RequireAuth />}>
             <Route path="dashboard" element={<Dashboard />} />
-            <Route path="plan" element={<PlanTrip />} />
             <Route path="trips/:id" element={<TripDetails />} />
             <Route path="trips/:id/edit" element={<PlanTrip />} />
-            <Route path="assistant" element={<AITravelAssistant />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -12,7 +12,7 @@ export function startDatabaseConnection(uri, initialize) {
   }
 
   function onDisconnected() {
-    if (!stopping) console.warn('MongoDB disconnected');
+    if (!stopping && !loggedInitialFailure) console.warn('MongoDB disconnected');
   }
 
   function onError(error) {
@@ -28,18 +28,23 @@ export function startDatabaseConnection(uri, initialize) {
         connectTimeoutMS: 5_000,
         serverSelectionTimeoutMS: 5_000,
       });
-    } catch {
+    } catch (error) {
       if (stopping) return;
 
       // Mongoose reconnects on its own once the initial connection has succeeded.
       if (!loggedInitialFailure) {
-        console.warn('Initial MongoDB connection failed. Retrying in the background.');
+        // Driver messages may include credentials. Only log symbolic error codes.
+        const server = error.reason?.servers?.values().next().value?.error;
+        const code = server?.cause?.code ?? server?.code ?? error.code ?? error.name;
+        const safeCode = /^[A-Za-z0-9_]{1,64}$/.test(String(code)) ? code : 'unknown';
+        console.warn(`Initial MongoDB connection failed (${safeCode}). Retrying in the background.`);
         loggedInitialFailure = true;
       }
 
       retryTimer = setTimeout(connect, retryDelayMs);
       return;
     }
+    loggedInitialFailure = false;
     if (!stopping && initialize) {
       try {
         await initialize();

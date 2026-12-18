@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { searchDestinations } from '../tools/searchDestinations.js';
 import { searchPlaces } from '../tools/searchPlaces.js';
 import { getWeather } from '../tools/getWeather.js';
-import { calculateBudget } from '../tools/calculateBudget.js';
+import { calculateBudget, estimateBudget } from '../tools/calculateBudget.js';
+import { estimateInput } from '../../validators/researchValidator.js';
+import { searchLocations } from '../travel/locationSearch.js';
 import { createItinerary } from '../tools/createItinerary.js';
 import { getGuide } from '../tools/searchDestinations.js';
 
@@ -11,6 +13,18 @@ const anyTrip = z.strictObject({});
 const serviceStatus = z.enum(['available', 'unavailable']);
 
 export const registry = {
+  search_locations: {
+    description: 'Look up cities worldwide by name. Use region and country to distinguish matches.',
+    input: z.strictObject({ query: name.min(2) }),
+    output: z.object({ source: z.string(), status: serviceStatus, items: z.array(z.object({ name, region: z.string(), country: z.string(), mapsUrl: z.url() })) }),
+    run: ({ query }) => searchLocations(query),
+  },
+  estimate_trip_cost: {
+    description: 'Estimate group costs for a destination, duration and party size, including before saving a trip. State the cost basis.',
+    input: estimateInput,
+    output: z.object({ total: z.number(), perPerson: z.number(), currency: z.string(), basis: z.string(), source: z.string() }).passthrough(),
+    run: async (args) => estimateBudget(args, await getGuide(args.destination)),
+  },
   search_destinations: {
     description: 'Search the editorial catalogue by name, interest, or indicative daily budget per person in INR.',
     input: z.strictObject({ query: name.optional(), interest: name.optional(), maxDailyInr: z.number().positive().optional() }),

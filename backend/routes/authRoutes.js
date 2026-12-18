@@ -12,6 +12,10 @@ export function authRoutes(sessions) {
   router.post('/register', throttle, validateBody(registerInput), controller.register);
   router.post('/login', throttle, validateBody(loginInput), controller.login);
   router.post('/logout', controller.logout);
+  router.get('/session', (req, res, next) => {
+    if (!sessions.hasCookie(req)) return res.json({ success: true, data: null });
+    next();
+  }, sessions.require, controller.me);
   router.get('/me', sessions.require, controller.me);
   return router;
 }
