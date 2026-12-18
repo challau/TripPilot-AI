@@ -13,6 +13,7 @@ import { guestChatInput } from '../validators/chatValidator.js';
 import { createItinerary } from '../services/tools/createItinerary.js';
 import { runAgent } from '../services/ai/agent.js';
 import { planIntent } from '../services/ai/agentPlanner.js';
+import { tripDraft } from '../services/ai/tripDraft.js';
 
 const coordinate = (limit) => z.string().trim().regex(/^[+-]?\d+(?:\.\d+)?$/).pipe(z.coerce.number().min(-limit).max(limit));
 const point = z.strictObject({ lat: coordinate(90), lon: coordinate(180) });
@@ -25,6 +26,19 @@ researchRoutes.post('/preview', limit(10, 1), validateBody(tripInput), async (re
 });
 researchRoutes.post('/ask', limit(20, 1), validateBody(guestChatInput), async (req, res) => {
   const { message, history, preferDevice } = req.validated;
+  // Reconstruct guest drafts from bounded text. Never accept client-supplied actions.
+  const context = [];
+  for (const turn of history) {
+    if (turn.role === 'user' && planIntent(turn.content, null, context) === 'plan') {
+      const { proposal } = tripDraft(turn.content, context);
+      context.push(turn, { role: 'assistant', proposal });
+    } else if (turn.role === 'user') {
+      context.length = 0;
+    }
+  }
+  if (history.at(-1)?.role === 'assistant' && context.at(-1)?.proposal) {
+    history.at(-1).proposal = context.at(-1).proposal;
+  }
   if (preferDevice && planIntent(message, null, history) === 'general') {
     return res.json({ success: true, data: { kind: 'device-request', history: history.slice(-4) } });
   }

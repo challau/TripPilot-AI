@@ -9,6 +9,17 @@ import { affordableDestinations } from '../tools/affordableDestinations.js';
 
 const money = (amount, currency) => new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
 
+async function weatherReply(context) {
+  const weather = await getWeather(context);
+  if (weather.status !== 'available') return { content: weather.reason };
+  const lines = weather.days.map(day => day.date + ' · ' + (day.low ?? '–') + ' to ' + (day.high ?? '–') +
+    ' °C' + (day.rain === null ? '' : ' · ' + day.rain + '% chance of rain'));
+  return {
+    content: context.destination + ' · ' + weather.source + '\n' + lines.join('\n'),
+    source: 'Weather lookup', sourceUrl: weather.license,
+  };
+}
+
 export async function planningReply({ message, history, trip, itinerary, intent, usePrivateProviders = true }) {
   const guide = trip ? await getGuide(trip.destination) : null;
   if (intent === 'general') {
@@ -38,9 +49,9 @@ export async function planningReply({ message, history, trip, itinerary, intent,
     if (!destination) return { content: 'Which city or destination do you mean? Include it in your question so I can look it up.' };
     if (intent === 'weather') {
       const dates = message.match(/\d{4}-\d{2}-\d{2}/g);
-      const startDate = dates?.[0] || new Date().toISOString().slice(0, 10);
-      const weather = await getWeather({ destination, startDate, endDate: dates?.[1] || startDate });
-      return { content: weather.status === 'available' ? destination + ' · ' + weather.days.map(d => d.date + ' ' + (d.low ?? '–') + ' to ' + (d.high ?? '–') + ' °C').join(', ') : weather.reason, source: 'Weather lookup' };
+      const offset = /\btomorrow\b/i.test(message) ? 86_400_000 : 0;
+      const startDate = dates?.[0] || new Date(Date.now() + offset).toISOString().slice(0, 10);
+      return weatherReply({ destination, startDate, endDate: dates?.[1] || startDate });
     }
     const terms = intent === 'stays' ? 'hotels' : intent === 'transport' ? 'transport' : /restaurant|food/i.test(message) ? 'restaurants' : 'attractions';
     const places = intent === 'places' ? await searchPlaces({ destination, query: terms }, { usePrivateProviders }) : null;
@@ -79,11 +90,7 @@ export async function planningReply({ message, history, trip, itinerary, intent,
     return { content: 'The planning estimate is ' + money(total, currency) + ' for the group, with a budget of ' + money(budget, currency) + '. It is ' + money(Math.abs(difference), currency) + (difference < 0 ? ' over budget.' : ' within the budget.') + ' To spend less, compare public transport, share rooms where practical, and leave room for free activities.' };
   }
 
-  if (intent === 'weather' && trip) {
-    const weather = await getWeather(trip);
-    if (weather.status !== 'available') return { content: weather.reason };
-    return { content: 'Open-Meteo forecasts:\n' + weather.days.map((day) => day.date + ' · ' + (day.low ?? '–') + ' to ' + (day.high ?? '–') + ' °C · rain ' + (day.rain === null ? 'unavailable' : day.rain + '%')).join('\n') };
-  }
+  if (intent === 'weather' && trip) return weatherReply(trip);
 
   if (intent === 'places' && trip) {
     const places = await searchPlaces({ destination: trip.destination, query: /food|restaurant/i.test(message) ? 'food' : 'attractions' });

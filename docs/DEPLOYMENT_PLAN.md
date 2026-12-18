@@ -1,6 +1,6 @@
 # Deployment plan
 
-Deploy the Vite build and Express `/api` on one Render Node web service under a single HTTPS origin, with a separate MongoDB Atlas database. The inspected repository contains local development scripts, cookie sessions, a readiness endpoint and graceful shutdown. Hosted production, release automation, alert delivery and a production restore are unverified. [Server entry](../backend/server.js) · [Readiness](../backend/controllers/healthController.js)
+The [Render service](https://trippilot-ai-28cz.onrender.com/) hosts the Vite build and Express API on one HTTPS origin. The service deploys from GitHub main. MongoDB Atlas holds account data. Keep Render’s liveness probe at `/api/live` so the public app can serve guides and temporary plans during an Atlas outage. Monitor `/api/health` separately for database readiness. A 503 there means sign-in and saved trips are unavailable. Alert delivery and production restore are unverified. [Server entry](../backend/server.js) · [Readiness](../backend/controllers/healthController.js)
 
 ```mermaid
 flowchart LR

@@ -30,7 +30,7 @@ function Nearby({ place }) {
   </div>;
 }
 
-function Locations({ query }) {
+function Locations({ query, onSelect }) {
   const load = useCallback((signal) => api.get('/travel/locations', { params: { q: query }, signal }), [query]);
   const { data, error, loading } = useRemote(query, load);
   const [index, setIndex] = useState(0);
@@ -39,7 +39,12 @@ function Locations({ query }) {
   return <>
     <p className="source-note">{data.reason} {data.items.length ? data.source : 'No matches found. Try a nearby city.'}</p>
     {data.items.length > 0 && <>
-      <label>Location<select value={index} onChange={e => setIndex(Number(e.target.value))}>
+      <label>Location<select value={index} onChange={e => {
+        const next = Number(e.target.value);
+        setIndex(next);
+        const place = data.items[next];
+        onSelect(next === 0 ? query : [place.name, place.country].filter(Boolean).join(', ').slice(0, 100));
+      }}>
         {data.items.map((place, i) => <option key={place.id} value={i}>{[place.name, place.region, place.country].filter(Boolean).join(', ')}</option>)}
       </select></label>
       <Nearby place={data.items[index]} />
@@ -106,6 +111,7 @@ export default function Research() {
   const [params, setParams] = useSearchParams();
   const term = params.get('destination')?.trim().slice(0, 100);
   const destination = term?.length >= 2 ? term : 'Goa';
+  const [selection, setSelection] = useState(null);
   function search(event) {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get('destination').trim();
@@ -120,9 +126,9 @@ export default function Research() {
           <input key={destination} aria-label="City or destination" name="destination" defaultValue={destination} required minLength={2} maxLength={100} />
           <button className="button"><Search size={16} />Search</button>
         </form>
-        <Locations key={destination} query={destination} />
+        <Locations key={destination} query={destination} onSelect={name => setSelection({ query: destination, name })} />
       </section>
-      <Calculator destination={destination} />
+      <Calculator destination={selection?.query === destination ? selection.name : destination} />
     </div>
   </section>;
 }

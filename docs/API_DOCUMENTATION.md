@@ -9,6 +9,15 @@ Successful requests return `{ "success": true, "data": ... }`. A successful dele
 | Method | Path | Request or result |
 | --- | --- | --- |
 | GET | `/health` | Returns 200 after a successful MongoDB ping, or 503 with a degraded status. |
+| GET | `/live` | Express liveness, independent of database readiness. |
+| GET | `/auth/session` | Returns a public user profile or null without a cookie. A database outage returns 503. |
+| GET | `/travel/locations?q=Goa` | Up to eight location matches with coordinates and map links. An exact editorial guide comes first. |
+| GET | `/travel/nearby?lat=35.01&lon=135.76` | Up to six geotagged Wikipedia articles within 5 km of a selected location. |
+| GET | `/travel/places?destination=Kyoto&query=attractions` | Editorial attraction or food ideas when available. |
+| POST | `/travel/estimate` | Send destination, days (1–30), travellers (1–24), currency, optional group budget and travelStyle. Returns allowances, source, conversion basis and estimated total. |
+| POST | `/travel/affordable` | Same as estimate without destination and with a required budget. Compares guides with available currency conversions. |
+| POST | `/travel/preview` | Accepts the trip body below. Returns a temporary itinerary without a database write or authenticated provider calls. |
+| POST | `/travel/ask` | Send message, optional preferDevice and up to six history entries containing role and content. No private trip or conversation IDs. |
 | POST | `/auth/register` | Accepts `name`, `email`, `password`. Creates an account and starts a session. |
 | POST | `/auth/login` | Accepts `email`, `password`. Starts a session. |
 | POST | `/auth/logout` | Clears the session cookie. |
@@ -28,6 +37,10 @@ Successful requests return `{ "success": true, "data": ... }`. A successful dele
 | POST | `/agent/chat` | Send `message`. Supply `tripId` for trip context or `conversationId` to continue a conversation |
 | GET | `/agent/conversations` | List conversation summaries, most recent first |
 | GET / DELETE | `/agent/conversations/:id` | Read a conversation with its messages or delete it |
+
+## Device answers
+
+When `preferDevice` is true for a general question, the server returns `kind: "device-request"` and bounded context. This step writes nothing. Guest answers stay in browser memory. For a signed-in chat, the browser resubmits the question with `deviceAnswer` and the returned `revision` as `expectedRevision` if continuing a conversation. The answer is user-supplied text and cannot trigger tool actions. A stale revision returns HTTP 409. If generation fails, the browser requests the ordinary planning response.
 
 ## Example trip
 
@@ -51,7 +64,7 @@ The planner accepts one to 24 travellers and trips of up to 30 calendar days. Op
 
 ## Proposed contracts for the full personal travel agent
 
-The public and signed-in routes above exist at commit `3b0a1d3`. The contracts below describe the target for implementation. A provider-backed route is usable only within the advertised capability and geographic scope.
+The routes above describe the current server. The contracts below are roadmap targets. A provider-backed route is usable only within the advertised capability and geographic scope.
 
 ### Shared draft and confirmations
 

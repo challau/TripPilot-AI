@@ -7,6 +7,17 @@ import { executeTool } from '../services/ai/agentExecutor.js';
 import { calculateBudget, estimateBudget } from '../services/tools/calculateBudget.js';
 import { getGuide } from '../services/tools/searchDestinations.js';
 import { affordableDestinations } from '../services/tools/affordableDestinations.js';
+import { summarizeReadings } from '../services/travel/metForecast.js';
+
+test('fallback weather groups only numeric readings on requested days and never infers rain', () => {
+  const sample = (time, air_temperature) => ({ time, data: { instant: { details: { air_temperature } } } });
+  const days = summarizeReadings([
+    sample('2027-01-01T12:00:00Z', 20), sample('2027-01-02T00:00:00Z', 0),
+    sample('2027-01-02T06:00:00Z', -2), sample('2027-01-02T12:00:00Z', null),
+    sample('2027-01-03T00:00:00Z', 5),
+  ], '2027-01-02', '2027-01-02');
+  assert.deepEqual(days, [{ date: '2027-01-02', low: -2, high: 0, rain: null }]);
+});
 
 const trip = {
   origin: 'Bengaluru', destination: 'Goa', startDate: '2040-04-01', endDate: '2040-04-03',
@@ -74,6 +85,11 @@ test('public planning stays usable during an outage and rejects any private reco
   assert.equal((await post('/travel/ask', { message: 'hi', tripId: 'a'.repeat(24) })).status, 400);
   const general = await post('/travel/ask', { message: 'How do tides work?', preferDevice: true });
   assert.equal((await general.json()).data.kind, 'device-request');
+  const continuation = await post('/travel/ask', {
+    message: '4 days', preferDevice: true,
+    history: [{ role: 'user', content: 'Plan a trip to Lisbon' }, { role: 'assistant', content: 'Review draft' }],
+  });
+  assert.deepEqual((await continuation.json()).data.proposal.fields, { destination: 'Lisbon', days: '4' });
   const preview = (await (await post('/travel/preview', trip)).json()).data;
   assert.equal(preview.days.length, 3);
   assert.equal(preview.estimatedExpenses.total, 16509);

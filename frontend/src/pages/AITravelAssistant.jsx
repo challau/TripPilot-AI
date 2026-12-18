@@ -133,7 +133,7 @@ function AssistantSession({ tripId, initial, guest }) {
           <span className="message-by">{message.role === 'assistant' ? 'TripPilot' : 'You'}{message.source && <span className="pill">{message.source}</span>}</span>
           <p>{message.content}</p>
           {message.sourceUrl && <a className="inline-link" href={message.sourceUrl} target="_blank" rel="noreferrer">
-            {message.sourceUrl.startsWith('https://www.google.com/maps/') ? 'Open Google Maps' : 'Read the source'}
+            {message.sourceUrl.startsWith('https://www.google.com/maps/') ? 'Open Google Maps' : message.sourceUrl.startsWith('https://creativecommons.org/') ? 'Weather data license · CC BY 4.0' : 'Read the source'}
           </a>}
         </div>)}
         {chat.pendingMessage && <div className="chat-message user"><span className="message-by">You</span><p>{chat.pendingMessage}</p></div>}

@@ -10,7 +10,8 @@
     "dev": "nodemon --signal SIGTERM server.js",
     "start": "node server.js",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test checks/accounts.integration.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

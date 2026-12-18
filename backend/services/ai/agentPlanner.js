@@ -22,7 +22,7 @@ export function planIntent(message, trip, history = []) {
   if (
     !trip &&
     draft &&
-    /\d{4}-\d{2}-\d{2}|\btravell?ers?\b|\bfrom\b|₹|\b\d+ days?\b/i.test(message)
+    /\d{4}-\d{2}-\d{2}|\b(?:travell?ers?|people|from)\b|[₹$€£]|\b\d+ days?\b/i.test(message)
   )
     return "plan";
   if (

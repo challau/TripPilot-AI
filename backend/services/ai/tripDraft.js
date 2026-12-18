@@ -9,7 +9,7 @@ function locationPart(value) {
   return value?.replace(/\s+(?:for|with|on|in a group|between|from|and|under|next)\b.*$/i, '').trim().slice(0, 100);
 }
 
-export function tripDraft(message, history) {
+export function tripDraft(message, history = []) {
   const text = message;
   const route = text.match(/\bfrom\s+([\p{L}\p{M}\s'-]+?)\s+to\s+([\p{L}\p{M}\s'-]+?)(?=\s+(?:with|for|on|from|under|next|and|between)\b|[\n.,!?]|$)/iu);
   const reverse = text.match(/\b(?:trip|travel|travelling|going|head)\s+to\s+([\p{L}\p{M}\s'-]+?)\s+from\s+([\p{L}\p{M}\s'-]+?)(?=\s+(?:with|for|on|under|next|and|between)\b|[\n.,!?]|$)/iu);

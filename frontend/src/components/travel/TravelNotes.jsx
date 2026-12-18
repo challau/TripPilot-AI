@@ -19,6 +19,7 @@ export default function TravelNotes({ plan, destination }) {
     <article className="panel"><h2><CloudSun size={21} aria-hidden="true" />Weather</h2>
       {plan.weather?.status === 'available' ? <>
         <span className="pill">{plan.weather.source}</span>
+        {plan.weather.license && <a className="inline-link" href={plan.weather.license} target="_blank" rel="noreferrer">CC BY 4.0</a>}
         <ul className="simple-list">{plan.weather.days.map((day) => <li key={day.date}>{formatDate(day.date)} · {day.low ?? '–'} to {day.high ?? '–'} °C{day.rain === null ? '' : ' · ' + day.rain + '% rain'}</li>)}</ul>
       </> : <p>{plan.weather?.reason ?? 'The forecast is unavailable for this trip.'}</p>}
     </article>

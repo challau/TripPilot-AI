@@ -1,6 +1,8 @@
 # Testing strategy
 
-**Evidence baseline.** The repository contains seven Node tests for environment parsing, health success/failure, CORS, unknown API routes, malformed JSON and oversized bodies. The preceding audit recorded both linters and the production frontend build passing and a local browser walkthrough of account and itinerary functions. The scenarios below are acceptance criteria for future implementation. [Existing tests](../backend/test) · [Earlier verification](PRE_DEVELOPMENT_AUDIT.md)
+The [Node tests](../backend/test) cover configuration, health, HTTP errors, estimates, travel prompts, activity edits, tool validation, fallback weather and public planning while MongoDB is down. Run `npm --prefix backend test`. The scenarios below also include acceptance criteria for future implementation. [Earlier verification](PRE_DEVELOPMENT_AUDIT.md)
+
+For release checks, use an isolated MongoDB database. Compare a three-day Goa preview with a signed-in trip for two travellers on the same budget. Apply the day-two market suggestion, sign out, sign in and reopen the plan. With a second test account, confirm reads and changes to the first account's trip, itinerary and conversation fail. Check the model on a WebGPU browser by asking a general question and confirming an actual **On-device AI** answer. A device handoff alone does not verify generation.
 
 ## Environments and evidence
 

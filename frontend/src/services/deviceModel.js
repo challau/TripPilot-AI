@@ -26,7 +26,11 @@ export async function enableDeviceModel() {
     const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm');
     worker = new Worker(new URL('./deviceModel.worker.js', import.meta.url), { type: 'module' });
     engine = await CreateWebWorkerMLCEngine(worker, model, {
-      initProgressCallback: ({ text }) => publish('loading', text),
+      initProgressCallback: ({ progress }) => {
+        const percent = Math.round(progress * 100);
+        publish('loading', percent >= 100 ? 'Preparing the model…' :
+          'Loading the model · ' + percent + '% complete. The first download may take several minutes.');
+      },
     }, { context_window_size: 2048 });
     publish('ready', 'On-device AI is ready.');
   } catch {
