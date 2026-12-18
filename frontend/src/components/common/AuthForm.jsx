@@ -36,8 +36,8 @@ export default function AuthForm({ registering }) {
 
   return <section className="shell auth-layout">
     <div className="auth-form-panel">
-      <h1>{registering ? 'Create an account' : 'Log in'}</h1>
-      <p>{registering ? 'Save your plans and pick up where you left off.' : 'Open your saved trips and keep planning.'}</p>
+      <h1>{registering ? 'Create an account' : 'Welcome back'}</h1>
+      <p>{registering ? 'Save your itineraries, budgets and travel chats in one place.' : 'Log in to pick up where you left off.'}</p>
       <form className="stack" onSubmit={submit}>
         {registering && <div><label htmlFor={nameId}>Full name</label><input id={nameId} name="name" autoComplete="name" minLength={2} maxLength={80} required placeholder="Your name" /></div>}
         <div><label htmlFor={emailId}>Email address</label><input id={emailId} name="email" type="email" autoComplete="email" autoCorrect="off" autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="you@example.com" /></div>
@@ -53,6 +53,9 @@ export default function AuthForm({ registering }) {
       </form>
       <p className="auth-switch">{registering ? 'Already have an account?' : 'New to TripPilot?'} <Link to={registering ? '/login' : '/register'} state={location.state}>{registering ? 'Log in' : 'Create an account'}</Link></p>
     </div>
-    <figure className="auth-image"><img src="/images/italy.jpg" alt="Colourful homes overlooking the coast in Cinque Terre" /><figcaption><MapPin size={18} aria-hidden="true" />Cinque Terre, Italy</figcaption></figure>
+    <figure className="auth-image">
+      <img src={registering ? '/images/places/switzerland.jpg' : '/images/italy.jpg'} alt="" />
+      <figcaption><MapPin size={18} aria-hidden="true" />{registering ? 'Lauterbrunnen, Switzerland' : 'Cinque Terre, Italy'}</figcaption>
+    </figure>
   </section>;
 }

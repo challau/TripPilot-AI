@@ -6,8 +6,9 @@ import DestinationCard from '../components/destination/DestinationCard.jsx';
 import { useRemote } from '../hooks/useRemote.js';
 import { destinationService } from '../services/destinationService.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
+import { guidePhoto } from '../utils/guidePhoto.js';
 
-const tags = ['All', 'Culture', 'Nature', 'Food', 'Beaches', 'Relaxation', 'Family'];
+const tags = ['All', 'Culture', 'Nature', 'Food', 'Beaches', 'Family', 'Adventure', 'Solo', 'Romantic', 'Relaxation'];
 
 export default function Explore() {
   const searchId = useId();
@@ -55,7 +56,9 @@ export function DestinationDetails() {
         <Link className="button" to={'/plan?' + new URLSearchParams({ destination: data.name })}>Plan my trip<ArrowRight size={17} aria-hidden="true" /></Link>
         <Link className="text-link guide-research" to={'/research?' + new URLSearchParams({ destination: data.name })}>Maps &amp; budget</Link>
       </div>
-      {data.images?.[0] && <img src={data.images[0]} alt={'Scenery in ' + data.name} />}
+      {guidePhoto(data) && <figure><img src={guidePhoto(data)} alt={'Scenery in ' + data.name} />
+        {data.slug === 'agra' && <figcaption className="source-note">© Yann Forget / Wikimedia Commons</figcaption>}
+      </figure>}
     </div>
     <div className="detail-grid guide-details">
       <article className="panel"><h2>When to go</h2><p>{data.bestTimeToVisit}</p><h3>Estimated daily budget</h3>

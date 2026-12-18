@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Compass, Menu, Moon, Sun, X } from 'lucide-react';
+import { BookOpen, CircleUserRound, MapPinned, Menu, MessageCircle, Moon, Plane, PlusCircle, Sun, X } from 'lucide-react';
+import TravelCompanion from '../chat/TravelCompanion.jsx';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authState.js';
 
@@ -10,6 +11,7 @@ const pageTitles = [
   [/^\/$/, 'TripPilot AI | Your personal travel planner'],
   [/^\/explore\/[^/]+$/, 'Destination guide | TripPilot AI'],
   [/^\/explore$/, 'Explore destinations | TripPilot AI'],
+  [/^\/credits$/, 'Photo credits | TripPilot AI'],
   [/^\/research$/, 'Maps & budget | TripPilot AI'],
   [/^\/login$/, 'Log in | TripPilot AI'],
   [/^\/register$/, 'Create account | TripPilot AI'],
@@ -84,7 +86,7 @@ function ThemeToggle() {
 
 export function Logo() {
   return <Link className="wordmark" to="/" aria-label="TripPilot AI home">
-    <span className="brand-icon"><Compass size={22} strokeWidth={2} aria-hidden="true" /></span>
+    <span className="brand-icon"><Plane size={25} strokeWidth={2.2} aria-hidden="true" /></span>
     <span>TripPilot<span className="wordmark-ai"> AI</span></span>
   </Link>;
 }
@@ -99,7 +101,8 @@ export default function SiteLayout() {
   useEffect(() => {
     const match = pageTitles.find(([pattern]) => pattern.test(location.pathname));
     document.title = match ? match[1] : 'TripPilot AI | Your personal travel planner';
-  }, [location.pathname]);
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -121,12 +124,13 @@ export default function SiteLayout() {
 
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <header className="site-header">
+    <header className={'site-header' + (location.pathname === '/' && !unavailable ? ' over-photo' : '')}>
       <div className="shell navigation">
         <Logo />
         <div id="site-menu" className={'nav-links' + (open ? ' open' : '')}>
           <nav aria-label="Main navigation">
-            <NavLink to="/explore" onClick={hide}>Explore</NavLink>
+            <NavLink to="/" onClick={hide}>Home</NavLink>
+            <NavLink to="/explore" onClick={hide}>Places</NavLink>
             <NavLink to="/research" onClick={hide}>Maps &amp; budget</NavLink>
             <NavLink to="/plan" onClick={hide}>Plan a trip</NavLink>
             <NavLink to="/assistant" onClick={hide}>Travel assistant</NavLink>
@@ -150,7 +154,7 @@ export default function SiteLayout() {
       </div>
       {logoutError && <p role="alert" className="shell notice error">{logoutError}</p>}
     </header>
-    <main id="main-content">
+    <main id="main-content" onClick={open ? hide : undefined}>
       {unavailable && <p className="service-status" role="status">Guest planning is available. Sign-in and saving are temporarily offline.</p>}
       <Outlet />
     </main>
@@ -158,13 +162,23 @@ export default function SiteLayout() {
       <div className="shell footer-content">
         <Logo />
         <nav aria-label="Footer navigation">
-          <Link to="/explore">Explore</Link>
+          <Link to="/explore">Places</Link>
           <Link to="/research">Maps &amp; budget</Link>
           <Link to="/plan">Plan a trip</Link>
           <Link to="/assistant">Travel assistant</Link>
+          {location.pathname !== '/assistant' && <button type="button" className="text-link" onClick={() => window.dispatchEvent(new Event('trippilot:open-assistant'))}>Show AI helper</button>}
+          <Link to="/credits">Photo credits</Link>
         </nav>
         <small>© {new Date().getFullYear()} TripPilot AI</small>
       </div>
     </footer>
+    <nav className="mobile-tabs" aria-label="Quick navigation" onClick={hide}>
+      <NavLink to="/explore"><MapPinned size={21} />Places</NavLink>
+      <NavLink to="/plan"><PlusCircle size={21} />Plan</NavLink>
+      <NavLink to="/research"><BookOpen size={21} />Budget</NavLink>
+      <NavLink to="/assistant"><MessageCircle size={21} />Assistant</NavLink>
+      <NavLink to={user ? '/dashboard' : '/login'}><CircleUserRound size={21} />{user ? 'My trips' : 'Log in'}</NavLink>
+    </nav>
+    <TravelCompanion />
   </>;
 }

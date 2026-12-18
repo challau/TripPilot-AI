@@ -14,6 +14,8 @@ import { api } from '../services/api.js';
 import BudgetSummary from '../components/budget/BudgetSummary.jsx';
 import ItineraryDays from '../components/itinerary/ItineraryDays.jsx';
 import TravelNotes from '../components/travel/TravelNotes.jsx';
+import PlaceInput from '../components/destination/PlaceInput.jsx';
+import { destinationService } from '../services/destinationService.js';
 
 const interests = ['Beaches', 'Nature', 'Culture', 'Food', 'Nightlife', 'Shopping', 'Architecture', 'Wildlife', 'Hiking', 'Museums'];
 const accommodations = ['Flexible', 'Hotel', 'Hostel', 'Guesthouse', 'Resort', 'Vacation rental'];
@@ -26,6 +28,7 @@ function OptionField({ title, name, options, value, onChange }) {
 
 function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
   const { user, loading } = useAuth();
+  const { data: guides } = useRemote('planner-guides', destinationService.list);
   const navigate = useNavigate();
   const { refreshTrips } = useTripState();
   const [start, setStart] = useState(trip?.startDate ?? draft.startDate);
@@ -82,8 +85,8 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
     <fieldset className="panel planner-panel">
       <legend>Route and dates</legend>
       <div className="form-grid">
-        <label>Starting location<input name="origin" defaultValue={trip?.origin ?? draft.origin} onChange={(event) => onPreview((c) => ({ ...c, origin: event.target.value }))} placeholder="e.g. Bengaluru" maxLength={100} required /></label>
-        <label>Destination<input name="destination" defaultValue={trip?.destination ?? draft.destination} onChange={(event) => onPreview((c) => ({ ...c, destination: event.target.value }))} placeholder="e.g. Goa" maxLength={100} required /></label>
+        <label>Starting location<PlaceInput name="origin" value={preview.origin} guides={guides ?? []} onChange={origin => onPreview(c => ({ ...c, origin }))} placeholder="e.g. Bengaluru" required /></label>
+        <label>Destination<PlaceInput value={preview.destination} guides={guides ?? []} onChange={destination => onPreview(c => ({ ...c, destination }))} placeholder="e.g. Goa" required /></label>
         <label>Departure date<input name="startDate" type="date" value={start} min={trip ? undefined : todayIso()} onChange={(event) => selectStart(event.target.value)} required /></label>
         <label>Return date<input name="endDate" type="date" value={end} onChange={(event) => { setEnd(event.target.value); onPreview((c) => ({ ...c, endDate: event.target.value })); }} min={start || (trip ? undefined : todayIso())} required /></label>
       </div>

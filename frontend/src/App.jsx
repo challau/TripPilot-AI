@@ -6,6 +6,7 @@ import RequireAuth from './components/layout/RequireAuth.jsx';
 import { Loading } from './components/common/Feedback.jsx';
 
 const Explore = lazy(() => import('./pages/Explore.jsx'));
+const PhotoCredits = lazy(() => import('./pages/PhotoCredits.jsx'));
 const Research = lazy(() => import('./pages/Research.jsx'));
 const DestinationDetails = lazy(() => import('./pages/Explore.jsx').then((module) => ({ default: module.DestinationDetails })));
 const Login = lazy(() => import('./pages/Login.jsx'));
@@ -23,6 +24,7 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="explore" element={<Explore />} />
+          <Route path="credits" element={<PhotoCredits />} />
           <Route path="research" element={<Research />} />
           <Route path="explore/:slug" element={<DestinationDetails />} />
           <Route path="login" element={<Login />} />

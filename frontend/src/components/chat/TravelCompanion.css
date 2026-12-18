@@ -1,0 +1,183 @@
+.travel-companion {
+  --pilot-gap: 20px;
+  --pilot-floor: calc(var(--pilot-gap) + env(safe-area-inset-bottom, 0px));
+  --pilot-size: 76px;
+  --pilot-default: calc(100% - var(--pilot-size) - var(--pilot-gap));
+  --pilot-left: clamp(var(--pilot-gap), var(--pilot-x, var(--pilot-default)), calc(100% - var(--pilot-gap) - var(--pilot-size)));
+  --pilot-top: clamp(var(--pilot-gap), var(--pilot-y, 100%), calc(100% - var(--pilot-floor) - var(--pilot-size)));
+  --pilot-accent: light-dark(#bb1740, #ff9fb2);
+  --pilot-blush: light-dark(#fff0f3, #442534);
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  pointer-events: none;
+}
+.travel-companion > * { pointer-events: auto; }
+.travel-companion .pilot-launch {
+  position: absolute;
+  left: var(--pilot-left);
+  top: var(--pilot-top);
+  width: var(--pilot-size);
+  height: var(--pilot-size);
+  border-radius: 50%;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: transparent;
+  border: 0;
+}
+.pilot-launch:active { cursor: grabbing; }
+.pilot-launch > * { pointer-events: none; }
+.pilot-launch .pilot-toy {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 5px #1d284231) drop-shadow(0 1px 1px #15263842);
+}
+.pilot-launch span {
+  position: absolute;
+  bottom: 0;
+  right: 3%;
+  padding: 2px 7px;
+  color: white;
+  background: #d91b47;
+  border: 2px solid white;
+  border-radius: 14px 14px 14px 4px;
+  line-height: 1.3;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 4px #6c1f3a30;
+}
+.travel-companion .pilot-remove {
+  position: absolute;
+  top: calc(var(--pilot-top) - 8px);
+  left: calc(var(--pilot-left) + var(--pilot-size) - 19px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  height: 26px;
+  width: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: 0 2px 5px #27334c20;
+}
+.pilot-remove:hover { color: var(--pilot-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .travel-companion:not(:hover, :focus-within) .pilot-remove { visibility: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-launch .pilot-toy { transition: transform .2s ease-out; }
+  .pilot-launch:is(:hover,:focus-visible) .pilot-toy { transform: translateY(-3px) rotate(5deg); }
+}
+
+.pilot-panel {
+  --width: min(388px, 100% - 2 * var(--pilot-gap));
+  --height: min(538px, var(--pilot-screen, 100dvh) - var(--pilot-gap) - var(--pilot-floor));
+  position: absolute;
+  left: clamp(var(--pilot-gap), calc(var(--pilot-left) + var(--pilot-size) / 2 - var(--width) / 2), calc(100% - var(--width) - var(--pilot-gap)));
+  top: clamp(var(--pilot-gap), calc(var(--pilot-top) + var(--pilot-size) / 2 - var(--height) / 2), calc(100% - var(--height) - var(--pilot-floor)));
+  width: var(--width);
+  height: var(--height);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 70px #12243d32, 0 3px 12px #22325014;
+}
+.pilot-panel:focus { outline: none; }
+.pilot-bar, .pilot-composer { display: flex; align-items: center; gap: 4px; padding: 12px; }
+.pilot-bar { border-bottom: 1px solid var(--line); }
+.pilot-bar .pilot-toy { width: 44px; height: 44px; }
+.pilot-bar > div { min-width: 0; margin-right: auto; margin-left: 4px; }
+.pilot-bar strong { display: block; font-size: 16px; line-height: 1.25; font-weight: 750; }
+.pilot-bar small, .pilot-bubble small { color: var(--muted); font-size: 12px; }
+.pilot-bar button, .pilot-bar a, .pilot-composer button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.pilot-bar button:hover, .pilot-bar a:hover { background: var(--tint); }
+.pilot-log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.pilot-start { margin-block: auto; }
+.pilot-start strong { font-size: 1.2rem; font-weight: 750; letter-spacing: -.025em; }
+.pilot-start p { margin: 6px 0 12px; }
+.pilot-start button {
+  display: block;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.pilot-start button:hover { color: var(--pilot-accent); border-color: currentColor; }
+.pilot-bubble { align-self: start; max-width: 95%; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: var(--tint); }
+.pilot-bubble small { font-weight: 650; }
+.pilot-bubble p { color: var(--ink); white-space: pre-wrap; }
+.pilot-user { align-self: end; border-radius: 16px 16px 4px; background: var(--pilot-blush); }
+.pilot-log a { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--pilot-accent); }
+.pilot-log a:hover { text-decoration: underline; }
+.pilot-bubble a { margin-top: 6px; }
+.pilot-log [role="alert"] { color: var(--danger); }
+.pilot-model { border-top: 1px solid var(--line); max-height: 30dvh; overflow-y: auto; }
+.pilot-model summary { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 650; }
+.pilot-model summary::-webkit-details-marker { display: none; }
+.pilot-model[open] summary svg { transform: rotate(180deg); }
+.pilot-model .model-control { gap: 8px; flex-wrap: wrap; padding: 12px 16px; font-size: 13px; }
+.pilot-model .model-control strong { display: none; }
+.pilot-panel .pilot-composer { padding: 6px 12px 12px; gap: 8px; }
+.pilot-composer input { margin: 0; min-height: 44px; border: 1px solid var(--control); border-radius: 22px; padding: 8px 15px; font-size: 16px; }
+.pilot-composer button { width: 44px; height: 44px; color: white; background: #f23859; }
+.pilot-composer button:disabled { opacity: 1; color: var(--muted); background: var(--tint); }
+.pilot-composer button:enabled:hover { background: #d91b47; }
+
+@media (max-width: 760px) {
+  .travel-companion {
+    --pilot-gap: 12px;
+    --pilot-default: var(--pilot-gap);
+    --pilot-floor: calc(80px + env(safe-area-inset-bottom, 0px));
+    --pilot-size: 54px;
+  }
+  .travel-companion.docked {
+    --pilot-left: 7px;
+    --pilot-top: calc(100% - 59px - env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-tabs:has(+ .travel-companion.docked) { padding-left: 68px; }
+  .mobile-tabs:has(+ .travel-companion.docked) a[href="/assistant"] { display: none; }
+  .travel-companion.docked .pilot-remove { display: none; }
+  .travel-companion .pilot-launch span { font-size: 10px; padding: 1px 4px; right: -2px; }
+  .pilot-panel {
+    top: auto;
+    bottom: max(var(--pilot-floor), var(--pilot-keyboard, 0px) + 8px);
+    height: min(520px, var(--pilot-screen, 100dvh) - var(--pilot-gap) - max(8px, var(--pilot-floor) - var(--pilot-keyboard, 0px)));
+  }
+  .pilot-bar { padding-inline: 8px; gap: 0; }
+  .pilot-bar strong { font-size: 14px; }
+  .pilot-log { padding: 14px; }
+}
+@media (max-height: 470px) {
+  .pilot-bar { padding-block: 4px; }
+  .pilot-model { max-height: 24dvh; }
+}
