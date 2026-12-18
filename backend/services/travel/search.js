@@ -31,7 +31,10 @@ export async function searchTravel(query, signedIn = false) {
   try {
     const run = { flight: findFlights, hotel: findHotels, train: schedules, bus: schedules }[mode];
     return searchResult.parse(await run(query));
-  } catch {
+  } catch (error) {
+    if (mode === 'hotel' && error?.status === 403) {
+      return unavailable('TripPilot cannot access Duffel Stays right now. You can still search on Booking.com.');
+    }
     return unavailable('The ' + mode + ' provider could not return reliable results. Try again or check with the operator.');
   }
 }

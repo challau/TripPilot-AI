@@ -60,6 +60,11 @@ test('Duffel flight and stay fixtures exercise requests, prices, account guard a
   assert.equal(calls.at(-1).url,'https://api.duffel.com/stays/search');
   respond = () => reply({ results: [] });
   assert.deepEqual((await searchTravel(hotel,true)).items,[]);
+  respond = () => new Response('private provider details', { status: 403 });
+  const blocked = await searchTravel(hotel,true);
+  assert.equal(blocked.status, 'unavailable');
+  assert.match(blocked.reason, /Duffel Stays/);
+  assert.doesNotMatch(blocked.reason, /private provider details/);
   for (const failure of [() => reply({ results: [{}] }), () => new Response('',{ status: 429 }), () => { throw Error('timeout'); }]) {
     respond = failure;
     const error = await searchTravel(hotel,true);

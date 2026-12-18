@@ -44,12 +44,15 @@ test('Groq requires opt-in, confines credentials and can call a validated travel
     if (requests.length === 1) return groqResponse({ tool_calls: [{
       id: 'call-1', type: 'function', function: { name: 'search_destinations', arguments: '{"query":"Goa"}' },
     }] });
-    return groqResponse({ content: JSON.stringify({ reply: 'Goa is in India.' }) });
+    return groqResponse({ tool_calls: [{
+      id: 'call-2', type: 'function', function: { name: 'send_reply', arguments: '{"reply":"Goa is in India."}' },
+    }] });
   });
   assert.equal((await ask()).source,'Planning mode');
   assert.equal(requests.length,0);
   const result = await ask({ useGroq:true, trip:{ destination:'Goa', notes:'private note' } });
-  assert.equal(result.source,'Groq · Llama 3.3');
+  assert.equal(result.source,'Groq · GPT-OSS 20B');
+  assert.equal(result.content, 'Goa is in India.');
   assert.equal(requests.length,2);
   for (const { url, options } of requests) {
     assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');
@@ -58,7 +61,10 @@ test('Groq requires opt-in, confines credentials and can call a validated travel
     assert.equal(options.redirect, 'error');
   }
   const body = JSON.parse(requests.at(-1).options.body);
-  assert.equal(body.model,'llama-3.3-70b-versatile');
+  assert.equal(body.model,'openai/gpt-oss-20b');
+  assert.equal(body.tool_choice, 'required');
+  assert.equal(body.response_format, undefined);
+  assert.equal(body.tools.filter(tool => tool.function.name === 'send_reply').length, 1);
   assert.equal(body.messages.at(-1).tool_call_id,'call-1');
   assert.equal(JSON.parse(body.messages.at(-1).content)[0].country,'India');
 });

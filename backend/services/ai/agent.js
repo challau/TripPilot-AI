@@ -5,7 +5,6 @@ import { complete, groqConfigured, llmConfigured } from './llmService.js';
 import { localAnswer, localEnabled } from './localModel.js';
 import { toolDefinitions } from './toolRegistry.js';
 import { parseResponse } from './responseParser.js';
-import { policy } from './prompts.js';
 import { planningReply } from './planningReply.js';
 import { tripDraft } from './tripDraft.js';
 import { searchForTrip } from '../travel/search.js';
@@ -19,7 +18,6 @@ async function runModel({ message, history, trip, intent, groq }) {
   } : null;
   const context = safeTrip ? JSON.stringify(safeTrip) : 'No trip attached.';
   const messages = [
-    { role: 'system', content: policy },
     ...recentMessages(history).slice(-4),
     { role: 'user', content: 'Planning context: ' + context + '\nTravel intent: ' + intent + '\nTraveller message: ' + message },
   ];
@@ -59,7 +57,7 @@ export async function runAgent({ message, history, trip, itinerary, usePrivatePr
   if (hosted && !['activity', 'dates', 'budget', 'weather'].includes(intent)) {
     try {
       return { content: await runModel({ message, history, trip, intent, groq: useGroq }),
-        source: useGroq ? 'Groq · Llama 3.3' : 'AI assistant' };
+        source: useGroq ? 'Groq · GPT-OSS 20B' : 'AI assistant' };
     } catch {
       // Preserve planning actions when the model or its response is unavailable.
     }

@@ -119,7 +119,7 @@ try {
   await toggle.check();
   await page.fill('#chat-message','What should I pack for the beach?');
   await page.press('#chat-message','Enter');
-  await page.locator('.chat-message.assistant').getByText('Groq · Llama 3.3').waitFor();
+  await page.locator('.chat-message.assistant').getByText('Groq · GPT-OSS 20B').waitFor();
   assert.equal(cloudCalls,1);
   await btn('New conversation');
   assert.equal(await toggle.isChecked(),false);

@@ -75,7 +75,7 @@ TripPilot routes requests for drafts, expenses, forecasts and itinerary changes 
 | Built-in planner | Available without a model. Handles supported travel requests and proposes edits for approval. |
 | Qwen3 1.7B with Ollama | Runs on the machine hosting Express. Guests and signed-in users can ask open-ended questions without a cloud API key. |
 | Qwen2.5 0.5B in the browser | Choose **Enable on-device AI** in a WebGPU browser. WebLLM downloads about 300 MB on first use. Questions still go to Express for routing. |
-| Groq with Llama 3.3 70B | Add a [Groq API key](https://console.groq.com/keys) as `GROQ_API_KEY` in `backend/.env`. Restart the API, sign in and select **Use Groq for this chat**. [Free plan limits](https://console.groq.com/docs/rate-limits) apply. |
+| Groq with GPT-OSS 20B | Add a [Groq API key](https://console.groq.com/keys) as `GROQ_API_KEY` in `backend/.env`. Restart the API, sign in and select **Use Groq for this chat**. [Free plan limits](https://console.groq.com/docs/rate-limits) apply. |
 | Other hosted models | Configure `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` for a compatible Chat Completions service with native tool calling and JSON responses. |
 
 ### Enable the local model

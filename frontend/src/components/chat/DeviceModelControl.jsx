@@ -23,7 +23,7 @@ export default function DeviceModelControl({ chat, guest, compact = false }) {
   const device = phase === 'ready';
   const local = data?.local;
   const cloud = !guest && (data?.groq || chat.useGroq);
-  const label = chat.useGroq ? 'Groq · Llama 3.3' : device ? 'On-device AI is ready'
+  const label = chat.useGroq ? 'Groq · GPT-OSS 20B' : device ? 'On-device AI is ready'
     : phase === 'loading' ? 'Loading on-device AI…' : local ? 'Qwen3 · Local AI'
       : cloud ? 'AI options · Groq available' : 'Enable free on-device AI';
   if (!compact && !local && !cloud) return <BrowserModel />;
