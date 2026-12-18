@@ -11,6 +11,7 @@ export function tripRoutes(sessions) {
   router.use(sessions.require);
   router.post('/import', validateBody(z.strictObject({ previewId: z.uuid(), fields: tripInput })), controller.importPreview);
   router.route('/').post(validateBody(tripInput), controller.create).get(controller.list);
+  router.get('/:id/brief', controller.brief);
   router.get('/:id/budget', expenses.list);
   router.route('/:id/expenses').get(expenses.list).post(validateBody(expenseInput), expenses.modify);
   router.route('/:id/expenses/:expenseId').patch(validateBody(expenseEdit), expenses.modify).delete(expenses.modify);

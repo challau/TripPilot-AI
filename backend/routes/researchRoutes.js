@@ -1,3 +1,4 @@
+import { nearbyVenues } from '../services/travel/nearby.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { validated, validateBody } from '../middleware/validateMiddleware.js';
@@ -54,6 +55,13 @@ researchRoutes.post('/ask', limit(20, 1), validateBody(guestChatInput), async (r
 researchRoutes.get('/locations', async (req, res) => {
   const { q } = validated(z.strictObject({ q: term }), req.query);
   res.json({ success: true, data: await searchLocations(q) });
+});
+researchRoutes.post('/venues', limit(8, 1), validateBody(z.strictObject({
+  lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180), kind: z.enum(['food','sights']),
+})), async (req, res) => {
+  const data = await nearbyVenues(req.validated);
+  res.locals.unavailable = data.status === 'unavailable';
+  res.json({ success: true, data });
 });
 researchRoutes.get('/nearby', async (req, res) => {
   const { lat, lon } = validated(point, req.query);

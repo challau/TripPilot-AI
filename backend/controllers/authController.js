@@ -1,4 +1,3 @@
-import { User } from '../models/User.js';
 import { authenticateUser, publicUser, registerUser } from '../services/auth/authService.js';
 
 export function authController(sessions) {
@@ -14,7 +13,7 @@ export function authController(sessions) {
       response.json({ success: true, data: publicUser(user) });
     },
     async me(request, response) {
-      const user = await User.findById(request.userId);
+      const user = request.account;
       response.json({ success: true, data: publicUser(user) });
     },
     logout(_request, response) {

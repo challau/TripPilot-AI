@@ -32,7 +32,7 @@ export default function DeviceModelControl({ chat, guest, compact = false }) {
     {local && !device && !chat.useGroq && <p className="model-ready">General answers run on the TripPilot server using Ollama. No browser download is needed.</p>}
     {cloud && <div className="model-control">
       <label><input type="checkbox" checked={chat.useGroq} disabled={chat.busy} onChange={e => chat.setUseGroq(e.target.checked)} /> Use Groq for this chat
-        <span>Shares your question, recent messages, relevant trip details and tool results with Groq. Account limits apply.</span></label>
+        <span>Shares your question, recent messages, saved preferences, relevant trip details and tool results with Groq. Account limits apply.</span></label>
     </div>}
     {!chat.useGroq && <BrowserModel optional={local || cloud} />}
   </details>;

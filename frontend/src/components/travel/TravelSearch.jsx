@@ -1,3 +1,4 @@
+import ComparisonTray from './ComparisonTray.jsx';
 import { useState } from 'react';
 import { Bus, Hotel, Plane, Search, TrainFront } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -29,7 +30,7 @@ function ProviderLinks({ query }) {
   </div>;
 }
 
-function Results({ query, result }) {
+function Results({ query, result, onCompare }) {
   const transit = ['train','bus'].includes(query.mode);
   const date = formatDate(query.startDate) + (query.endDate ? ' – ' + formatDate(query.endDate) : '');
   return <section className="travel-results" aria-live="polite">
@@ -42,6 +43,7 @@ function Results({ query, result }) {
           : (result.live ? '' : 'Test data only. ') + 'Group totals in the provider’s currency. Confirm prices and availability before booking.'}</p>
         {result.items.map((item,index) => <article key={index} className="travel-option">
           <div><strong>{item.name}</strong>
+            {item.agencyUrls?.map(url => <a className="inline-link" href={url} target="_blank" rel="noreferrer" key={url}>Operator ↗</a>)}
             {item.legs?.map((leg,i) => <div className="travel-leg" key={i}>
               <p>{leg.line && <span className="pill">{leg.line}</span>} {leg.from} → {leg.to}
                 {leg.stops != null && (leg.stops ? ' · Stops ' + leg.stops : ' · Direct')}</p>
@@ -50,14 +52,16 @@ function Results({ query, result }) {
           </div>
           {item.amount != null && <div><strong>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: item.currency, currencyDisplay: 'code' }).format(item.amount)}</strong>
             {item.expiresAt && <p className="source-note">Expires {new Date(item.expiresAt).toLocaleString()}</p>}</div>}
+          <button className="chip" type="button" onClick={() => onCompare(old => old.some(row => row.item === item) ? old :
+            [...old, { query, item, source: result.source, live: result.live }])}>Compare</button>
         </article>)}
       </>}
     <ProviderLinks query={query} />
-    {transit && <p className="source-note">Schedules from <a className="inline-link" href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous and its data providers</a> · © <a className="inline-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · GeoNames via Open-Meteo</p>}
+    {result.source === 'Transitous' && <p className="source-note">Schedules from <a className="inline-link" href="https://transitous.org/sources/" target="_blank" rel="noreferrer">Transitous and its data providers</a> · © <a className="inline-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · GeoNames via Open-Meteo</p>}
   </section>;
 }
 
-export function SearchForm({ tab, trip = {}, guides }) {
+export function SearchForm({ tab, trip = {}, guides, onCompare }) {
   const mode = modes[tab];
   const hotel = mode === 'hotel';
   const transit = mode === 'bus' || mode === 'train';
@@ -99,15 +103,17 @@ export function SearchForm({ tab, trip = {}, guides }) {
       </fieldset>
     </form>
     <ErrorNotice message={error} />
-    {response && <Results {...response} />}
+    {response && <Results {...response} onCompare={onCompare} />}
   </>;
 }
 
 export default function TravelSearch({ trip }) {
   const [tab,setTab] = useState('Flights');
+  const [choices, setChoices] = useState([]);
   return <details className="panel trip-search">
     <summary>Search flights, trains, buses and hotels</summary>
     <div className="quick-tabs">{tabs.map(([name,Icon]) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}><Icon size={17} />{name}</button>)}</div>
-    <SearchForm key={tab} tab={tab} trip={trip} />
+    <SearchForm key={tab} tab={tab} trip={trip} onCompare={setChoices} />
+    <ComparisonTray choices={choices} onChange={setChoices} budget={trip.budget} currency={trip.currency} />
   </details>;
 }

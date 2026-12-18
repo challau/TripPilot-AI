@@ -8,6 +8,8 @@ const STORAGE_KEY = 'color-scheme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 const pageTitles = [
+  [/^\/(account|forgot|reset|verify)$/, 'Account | TripPilot AI'],
+  [/^\/privacy$/, 'Privacy | TripPilot AI'],
   [/^\/$/, 'TripPilot AI | Your personal travel planner'],
   [/^\/explore\/[^/]+$/, 'Destination guide | TripPilot AI'],
   [/^\/explore$/, 'Explore destinations | TripPilot AI'],
@@ -167,6 +169,8 @@ export default function SiteLayout() {
           <Link to="/plan">Plan a trip</Link>
           <Link to="/assistant">Travel assistant</Link>
           {location.pathname !== '/assistant' && <button type="button" className="text-link" onClick={() => window.dispatchEvent(new Event('trippilot:open-assistant'))}>Show AI helper</button>}
+          <Link to="/privacy">Privacy</Link>
+          {user && <Link to="/account">Account</Link>}
           <Link to="/credits">Photo credits</Link>
         </nav>
         <small>© {new Date().getFullYear()} TripPilot AI</small>

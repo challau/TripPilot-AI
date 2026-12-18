@@ -1,10 +1,11 @@
+import { localClock } from './destinationTime.js';
 import { geocode } from './mapService.js';
 import { providerJson, unavailable } from './providerHttp.js';
 import { millisecondsPerDay } from '../../validators/tripValidator.js';
 import { metForecast } from './metForecast.js';
 
-export async function forecast({ destination, startDate, endDate, coordinates }) {
-  const today = new Date().toISOString().slice(0, 10);
+export async function forecast({ destination, startDate, endDate, coordinates, timeZone }) {
+  const today = localClock(timeZone).date;
   const lastForecast = new Date(Date.parse(today) + 15 * millisecondsPerDay).toISOString().slice(0, 10);
   if (endDate < today || startDate > lastForecast || startDate > endDate) {
     return unavailable('The trip is outside the available forecast window.');
@@ -18,7 +19,7 @@ export async function forecast({ destination, startDate, endDate, coordinates })
       latitude: point[0], longitude: point[1], start_date: startDate < today ? today : startDate,
       end_date: endDate > lastForecast ? lastForecast : endDate,
       daily: 'temperature_2m_min,temperature_2m_max,precipitation_probability_max',
-      timezone: 'auto',
+      timezone: timeZone || 'auto',
     });
     const { daily } = await providerJson('https://api.open-meteo.com/v1/forecast?' + query);
     if (!Array.isArray(daily?.time) || !daily.time.length) return metForecast(point, startDate, endDate);

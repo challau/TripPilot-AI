@@ -30,6 +30,11 @@ export async function findFlights({ origin, destination, startDate, endDate, tra
       return { from: first.origin.iata_code, to: last.destination.iata_code,
         depart: first.departing_at, arrive: last.arriving_at, stops: slice.segments.length - 1 };
     });
-    return { name: row.owner.name, legs, expiresAt: row.expires_at, ...price(row.total_amount, row.total_currency) };
+    const rules = row.conditions ?? {};
+    const conditions = {};
+    for (const [field, key] of [['refundable','refund_before_departure'], ['changeable','change_before_departure']]) {
+      if (typeof rules[key]?.allowed === 'boolean') conditions[field] = rules[key].allowed;
+    }
+    return { ...conditions, name: row.owner.name, legs, expiresAt: row.expires_at, ...price(row.total_amount, row.total_currency) };
   }, source, live);
 }

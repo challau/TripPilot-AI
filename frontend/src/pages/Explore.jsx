@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check, Compass, Map, Search, X } from 'lucide-re
 import { useCallback, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState, ErrorNotice, Loading } from '../components/common/Feedback.jsx';
+import { useAuth } from '../context/authState.js';
 import DestinationCard from '../components/destination/DestinationCard.jsx';
 import { useRemote } from '../hooks/useRemote.js';
 import { destinationService } from '../services/destinationService.js';
@@ -43,6 +44,9 @@ export default function Explore() {
 }
 
 export function DestinationDetails() {
+  const { user, updateProfile } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [issue, setIssue] = useState('');
   const { slug } = useParams();
   const load = useCallback((signal) => destinationService.get(slug, signal), [slug]);
   const { data, error, loading } = useRemote(slug, load);
@@ -51,6 +55,17 @@ export function DestinationDetails() {
 
   return <section className="shell page">
     <Link className="text-link back" to="/explore"><ArrowLeft size={16} aria-hidden="true" />Back to explore</Link>
+    {user && <div className="button-row">
+      <button className="chip" aria-pressed={user.favourites.includes(data.slug)} disabled={saving} onClick={async () => {
+        setSaving(true);
+        setIssue('');
+        const list = user.favourites;
+        try { await updateProfile({ favourites: list.includes(data.slug) ? list.filter(s => s !== data.slug) : [...list, data.slug] }); }
+        catch (error) { setIssue(error.message); }
+        finally { setSaving(false); }
+      }}>{user.favourites.includes(data.slug) ? '♥ Remove from favourites' : '♡ Save to favourites'}</button>
+      <ErrorNotice message={issue} />
+    </div>}
     <div className="guide-header">
       <div><span className="eyebrow">{data.country}</span><h1>{data.name}</h1><p>{data.description}</p>
         <Link className="button" to={'/plan?' + new URLSearchParams({ destination: data.name })}>Plan my trip<ArrowRight size={17} aria-hidden="true" /></Link>

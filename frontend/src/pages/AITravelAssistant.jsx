@@ -9,11 +9,12 @@ import { useChat } from '../hooks/useChat.js';
 import { useRemote } from '../hooks/useRemote.js';
 import { useTrips } from '../hooks/useTrips.js';
 import { chatService } from '../services/chatService.js';
+import { api } from '../services/api.js';
 import { tripService } from '../services/tripService.js';
 import { editablePlan } from '../utils/editablePlan.js';
 
 const examples = {
-  trip: ['How can I lower the cost of this trip?', 'Show me the weather forecast', 'Suggest nearby attractions'],
+  trip: ["Today's itinerary", "I spent 500 on lunch", "Replan for rain", "Show me the weather forecast"],
   general: ['Plan a Goa trip from Bengaluru for 3 travellers with ₹25,000', 'Find a destination under ₹5,000 per day', 'What should I see in Kyoto?'],
 };
 
@@ -26,7 +27,8 @@ function AssistantSession({ tripId, initial, guest }) {
   const [selectedTrip, setSelectedTrip] = useState(tripId ?? '');
   const [historyRevision, setHistoryRevision] = useState(0);
   const history = useRemote(historyRevision, guest ? noHistory : chatService.list);
-  const [draft, setDraft] = useState('');
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState(params.get('action') === 'replan' ? 'Replan remaining activities for rain' : '');
   const [action, setAction] = useState({ busy: false, error: '', message: '' });
   const lastCompositionEndAt = useRef(null);
   const currentTripId = chat.conversation ? chat.conversation.tripId || '' : selectedTrip;
@@ -58,11 +60,16 @@ function AssistantSession({ tripId, initial, guest }) {
   async function apply(proposal) {
     setAction({ busy: true, error: '', message: '' });
     try {
-      if (proposal.type === 'dates') {
-        await tripService.update(currentTripId, { startDate: proposal.startDate, endDate: proposal.endDate });
+      if (proposal.type === 'replan') {
+        await api.post('/agent/conversations/' + chat.conversation._id + '/replan', { messageId: latest._id });
+      } else if (proposal.type === 'expense') {
+        await api.post('/trips/' + currentTripId + '/expenses', proposal.entry);
+      } else if (proposal.type === 'dates') {
+        await tripService.update(currentTripId, { startDate: proposal.startDate, endDate: proposal.endDate, expectedRevision: proposal.expectedRevision });
       } else if (proposal.type === 'activity') {
         const plan = await tripService.itinerary(currentTripId);
         const change = editablePlan(plan);
+        if (change.expectedVersion !== proposal.expectedVersion) throw new Error('The itinerary changed. Ask again to review a new proposal.');
         const day = change.days[proposal.day - 1];
         const activity = day?.activities.find((item) => item.slot.toLowerCase() === proposal.slot);
         if (!activity) throw new Error('That activity slot is unavailable in the current itinerary.');
@@ -71,7 +78,7 @@ function AssistantSession({ tripId, initial, guest }) {
         await tripService.editItinerary(plan._id, change);
       }
       refreshTrips();
-      setAction({ busy: false, error: '', message: proposal.type === 'dates' ? 'Trip dates updated. Open the trip to generate a new itinerary.' : 'Activity updated in your saved itinerary.' });
+      setAction({ busy: false, error: '', message: proposal.type === 'replan' ? 'Your remaining itinerary has been updated.' : proposal.type === 'expense' ? 'Expense recorded. Open your trip to review or edit it.' : proposal.type === 'dates' ? 'Trip dates updated. Open the trip to generate a new itinerary.' : 'Activity updated in your saved itinerary.' });
     } catch (error) {
       setAction({ busy: false, error: error.message, message: '' });
     }
@@ -132,6 +139,11 @@ function AssistantSession({ tripId, initial, guest }) {
         {chat.conversation?.messages.map((message) => <div key={message._id} className={'chat-message ' + message.role}>
           <span className="message-by">{message.role === 'assistant' ? 'TripPilot' : 'You'}{message.source && <span className="pill">{message.source}</span>}</span>
           <p>{message.content}</p>
+          {message.proposal?.type === 'replan' && <ul className="simple-list">
+            {message.proposal.changes.map(change => <li key={change.date + change.slot}>
+              <strong>{change.date} · {change.slot}</strong><br />{change.previous} → {change.title}
+            </li>)}
+          </ul>}
           {message.sourceUrl && <a className="inline-link" href={message.sourceUrl} target="_blank" rel="noreferrer">
             {message.sourceUrl.startsWith('https://www.google.com/maps/') ? 'Open Google Maps' : message.sourceUrl.startsWith('https://creativecommons.org/') ? 'Weather data license · CC BY 4.0' : 'Read the source'}
           </a>}
@@ -143,7 +155,7 @@ function AssistantSession({ tripId, initial, guest }) {
         <Link className="button light small" to={'/plan?' + new URLSearchParams(latest.proposal.fields)}>Review trip draft<ArrowRight size={15} aria-hidden="true" /></Link>
       </div>}
       {latest?.proposal && latest.proposal.type !== 'tripDraft' && currentTripId && <div className="chat-proposal">
-        <button type="button" className="button light small" disabled={chat.busy || action.busy || Boolean(action.message)} onClick={() => apply(latest.proposal)}>Apply {latest.proposal.type === 'dates' ? 'new dates' : 'activity change'}<ArrowRight size={15} aria-hidden="true" /></button>
+        <button type="button" className="button light small" disabled={chat.busy || action.busy || Boolean(action.message)} onClick={() => apply(latest.proposal)}>{latest.proposal.type === 'replan' ? 'Apply remaining changes' : latest.proposal.type === 'expense' ? 'Confirm expense' : latest.proposal.type === 'dates' ? 'Apply new dates' : 'Apply activity change'}<ArrowRight size={15} aria-hidden="true" /></button>
         <Link className="text-link" to={'/trips/' + currentTripId}>Open trip</Link>
       </div>}
       {action.message && <p className="notice" role="status">{action.message}</p>}

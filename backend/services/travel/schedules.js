@@ -2,11 +2,8 @@ import { providerJson, unavailable } from './providerHttp.js';
 import { searchLocations } from './locationSearch.js';
 import { catalog } from './catalog.js';
 
-const guideZones = new Map(Object.entries({
-  India: 'Asia/Kolkata', Japan: 'Asia/Tokyo', 'United Kingdom': 'Europe/London', Italy: 'Europe/Rome',
-  France: 'Europe/Paris', Thailand: 'Asia/Bangkok', Singapore: 'Asia/Singapore', Switzerland: 'Europe/Zurich',
-  'United Arab Emirates': 'Asia/Dubai', Maldives: 'Indian/Maldives', Portugal: 'Europe/Lisbon', Greece: 'Europe/Athens',
-}));
+import { indiaTransit } from './indiaTransit.js';
+import { guideZones } from './destinationTime.js';
 
 function local(instant, timeZone) {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -55,16 +52,26 @@ function journey(row, mode, date, zone) {
   return { name: operators.join(' + ') || legs[0].line || 'Public transport', legs };
 }
 
-export async function schedules({ mode, origin, destination, startDate, time }) {
-  if (process.env.TRANSITOUS_ENABLED === 'false' || (process.env.NODE_ENV === 'production' && process.env.TRANSITOUS_ENABLED !== 'true')) {
-    return unavailable('Schedule search is disabled on this server.');
-  }
+export async function schedules({ mode, origin, destination, startDate, time }, signedIn = false) {
+  const transitous = process.env.TRANSITOUS_ENABLED === 'true' ||
+    (process.env.NODE_ENV !== 'production' && process.env.TRANSITOUS_ENABLED !== 'false');
+  const routes = signedIn && process.env.GOOGLE_ROUTES_KEY?.trim();
+  if (!transitous && !routes) return unavailable('Schedule search is disabled on this server.');
   const [origins, destinations] = await Promise.all([locations(origin), locations(destination)]);
   const from = origins[0];
   const to = destinations.find(p => p.country === from?.country) ?? destinations[0];
   if (!from?.timezone || !to) return unavailable('Could not locate both cities. Try city names such as Berlin and Hamburg.');
   const start = departure(startDate, time, from.timezone);
   if (!start || local(start, from.timezone).slice(0,10) !== startDate) return unavailable('Choose a valid date and local departure time.');
+  if (routes && from.country === 'India' && to.country === 'India') {
+    try {
+      const result = await indiaTransit(mode, from, to, start, startDate, local);
+      if (result.items.length || !transitous) return result;
+    } catch {
+      if (!transitous) return unavailable('India schedule lookup is unavailable. Check with the operator.');
+    }
+  }
+  if (!transitous) return unavailable('No timetable provider is enabled for this route.');
   const params = new URLSearchParams({
     fromPlace: [from.latitude, from.longitude].join(','), toPlace: [to.latitude, to.longitude].join(','),
     time: start, transitModes: mode === 'bus' ? 'BUS' : 'RAIL', numItineraries: '4',

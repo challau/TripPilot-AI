@@ -182,7 +182,7 @@ function ChatPanel({ chat, tripId, guest, minimize, hide, message, setMessage })
       </div>)}
       {busy && <><div className="pilot-bubble pilot-user"><p>{pendingMessage}</p></div><p>Working on your question…</p></>}
       {proposal && !busy && <Link className="pilot-review" onClick={minimize} to={proposal.type === 'tripDraft' ? '/plan?' + new URLSearchParams(proposal.fields) : fullChat}>
-        {proposal.type === 'tripDraft' ? 'Review trip draft' : 'Review proposed change'} <ArrowUpRight size={16} />
+        {proposal.type === 'tripDraft' ? 'Review trip draft' : proposal.type === 'expense' ? 'Review expense' : 'Review proposed change'} <ArrowUpRight size={16} />
       </Link>}
       {error && <p role="alert">{error}</p>}
     </div>

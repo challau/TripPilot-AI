@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bus, CalendarDays, ChevronDown, Hotel, MapPin, MapPinned, Plane, Search, TrainFront, UsersRound, Utensils } from 'lucide-react';
+import ComparisonTray from './ComparisonTray.jsx';
 import { SearchForm } from './TravelSearch.jsx';
 import PlaceInput from '../destination/PlaceInput.jsx';
 import { todayIso } from '../../utils/formatDate.js';
@@ -20,6 +21,7 @@ function TravelDate({ title, name, value, min, max, onChange }) {
 
 export default function QuickPlanner({ guides }) {
   const navigate = useNavigate();
+  const [choices, setChoices] = useState([]);
   const [tab, setTab] = useState('Plan a trip');
   const [place, setPlace] = useState('');
   const [start, setStart] = useState('');
@@ -47,7 +49,7 @@ export default function QuickPlanner({ guides }) {
         <Icon size={18} strokeWidth={1.8} aria-hidden="true" />{title}
       </button>)}
     </div>
-    {!onMap && tab !== 'Plan a trip' ? <SearchForm tab={tab} key={tab} guides={guides} trip={{ destination: place, startDate: start, endDate: end, travellers: Number(travellers) }} /> :
+    {!onMap && tab !== 'Plan a trip' ? <SearchForm onCompare={setChoices} tab={tab} key={tab} guides={guides} trip={{ destination: place, startDate: start, endDate: end, travellers: Number(travellers) }} /> :
     <form className={'quick-form' + (onMap ? ' map-query' : '')} onSubmit={search}>
       <label className="quick-field">Destination<span className="quick-pill">
         <MapPin size={18} aria-hidden="true" /><PlaceInput id="hero-destination" guides={guides} value={place} onChange={setPlace} placeholder="City or region" required />
@@ -69,5 +71,6 @@ export default function QuickPlanner({ guides }) {
       </>}
       <button className="button search-go" type="submit"><Search size={18} aria-hidden="true" />{onMap ? 'Google Maps ↗' : 'Plan my trip'}</button>
     </form>}
+    <ComparisonTray choices={choices} onChange={setChoices} />
   </div>;
 }

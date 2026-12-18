@@ -1,11 +1,13 @@
 import { providerJson } from './providerHttp.js';
 
 export function duffelConfigured() {
-  return Boolean(process.env.DUFFEL_ACCESS_TOKEN?.trim());
+  const token = process.env.DUFFEL_ACCESS_TOKEN?.trim();
+  return Boolean(token) && (process.env.NODE_ENV !== 'production' || token.startsWith('duffel_live_'));
 }
 
 export async function duffelSearch(path, data) {
   const token = process.env.DUFFEL_ACCESS_TOKEN.trim();
+  if (!duffelConfigured()) throw new Error('Provider mode unavailable.');
   const response = await providerJson('https://api.duffel.com/' + path, {
     method: 'POST', redirect: 'error',
     headers: {

@@ -23,6 +23,11 @@ const environmentSchema = z.object({
   JWT_SECRET: z.string().min(32).optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
 }).superRefine((values, context) => {
+  if (values.NODE_ENV === 'production') {
+    if (values.CORS_ORIGINS.some(url => !url.startsWith('https://'))) {
+      context.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'Use HTTPS origins in production.' });
+    }
+  }
   if (values.NODE_ENV === 'production' && !values.JWT_SECRET) {
     context.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'Required in production.' });
   }

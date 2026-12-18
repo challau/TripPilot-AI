@@ -5,6 +5,7 @@ import BudgetSummary from '../components/budget/BudgetSummary.jsx';
 import Expenses from '../components/budget/Expenses.jsx';
 import { EmptyState, ErrorNotice, Loading } from '../components/common/Feedback.jsx';
 import ItineraryDays from '../components/itinerary/ItineraryDays.jsx';
+import TripDay from '../components/travel/TripDay.jsx';
 import TravelNotes from '../components/travel/TravelNotes.jsx';
 import TravelSearch from '../components/travel/TravelSearch.jsx';
 import { useTripState } from '../context/tripState.js';
@@ -16,6 +17,7 @@ function TripWorkspace({ trip, itinerary }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { refreshTrips } = useTripState();
+  const [weather, setWeather] = useState(null);
   const [plan, setPlan] = useState(itinerary);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,11 +64,12 @@ function TripWorkspace({ trip, itinerary }) {
     </header>
     {!plan && location.state?.message && <p role="status" className="notice">{location.state.message}</p>}
     <ErrorNotice message={error} />
+    {plan && trip.status !== 'completed' && <TripDay trip={trip} plan={plan} onSave={setPlan} onWeather={setWeather} />}
     <TravelSearch trip={trip} />
     <Expenses key={plan?._id ?? 'pending'} tripId={trip._id} />
     {plan ? <>
       <div className="itinerary-layout"><ItineraryDays plan={plan} onSave={setPlan} /><BudgetSummary expenses={plan.estimatedExpenses} /></div>
-      <TravelNotes plan={plan} destination={trip.destination} />
+      <TravelNotes plan={weather ? { ...plan, weather } : plan} destination={trip.destination} />
     </> : <EmptyState icon={CalendarDays} title="Your itinerary is ready to generate">
       <p>Use your current dates and preferences to build a day-by-day plan.</p>
       <button className="button" type="button" disabled={busy} onClick={generate}>{busy ? 'Planning your trip…' : 'Generate itinerary'}</button>

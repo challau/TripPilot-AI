@@ -3,7 +3,7 @@ import { chatService } from '../services/chatService.js';
 import { answerOnDevice, modelStatus } from '../services/deviceModel.js';
 
 async function guestTurn(message, preferDevice, previous = []) {
-  const history = previous.slice(-6).map(({ role, content }) => ({ role, content: content.slice(0, 1600) }));
+  const history = previous.slice(-16).map(({ role, content }) => ({ role, content: content.slice(0, 1600) }));
   let reply = await chatService.ask({ message, preferDevice, history });
   if (reply.kind === 'device-request') {
     const answer = await answerOnDevice(message, reply).catch(() => null);

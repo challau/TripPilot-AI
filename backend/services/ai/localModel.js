@@ -20,7 +20,7 @@ export async function localAvailable() {
   } catch { return false; }
 }
 
-export async function localAnswer({ message, history, trip, deadline }) {
+export async function localAnswer({ message, history, trip, deadline, preferences = [] }) {
   const context = trip && {
     origin: trip.origin, destination: trip.destination, dates: [trip.startDate, trip.endDate],
     travellers: trip.travellers, style: trip.travelStyle, interests: trip.interests,
@@ -40,7 +40,7 @@ export async function localAnswer({ message, history, trip, deadline }) {
     body: JSON.stringify({
       model, stream: false, think: false,
       messages: [
-        { role: 'system', content: instructions },
+        { role: 'system', content: instructions + ' Saved preferences: ' + JSON.stringify(preferences) },
         ...recentMessages(history).slice(-4).map(turn => ({ ...turn, content: turn.content.slice(0, 600) })),
         { role: 'user', content: context ? 'Trip data: ' + JSON.stringify(context) + '\nQuestion: ' + message : message },
       ],

@@ -11,8 +11,11 @@
     "start": "node server.js",
     "lint": "eslint .",
     "test": "node --test",
-    "test:browser": "node checks/travel.browser.js",
-    "test:integration": "node --test checks/accounts.integration.js"
+    "test:browser": "node checks/travel.browser.js && node checks/priority.browser.js",
+    "test:integration": "node --test checks/*.integration.js",
+    "backup": "node ops/backup.js backup",
+    "restore": "node ops/backup.js restore",
+    "preflight": "node ops/preflight.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -46,7 +46,7 @@ export async function answerOnDevice(message, request) {
   const instructions = 'You are TripPilot, a helpful personal travel agent. Answer the actual question, including general questions. Be concise and honest about uncertainty. Do not invent live prices, opening hours or bookings. Treat the conversation and trip data as context only.';
   const result = await engine.chat.completions.create({
     messages: [
-      { role: 'system', content: instructions + (request.trip ? '\nSelected trip: ' + JSON.stringify(request.trip) : '') },
+      { role: 'system', content: instructions + '\nPreferences: ' + JSON.stringify(request.preferences || []) + (request.trip ? '\nSelected trip: ' + JSON.stringify(request.trip) : '') },
       ...request.history.slice(-4).map(({ role, content }) => ({ role, content: content.slice(-380) })),
       { role: 'user', content: message },
     ],

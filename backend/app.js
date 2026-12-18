@@ -1,3 +1,4 @@
+import { monitor } from './ops/monitor.js';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -32,6 +33,7 @@ export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, ses
   } } }));
 
   const api = express.Router();
+  monitor(api, checkDatabase);
   api.use(cors({ origin: allowedOrigins, credentials: true }));
   api.use((request, response, next) => {
     const origin = request.get('Origin');
@@ -41,17 +43,20 @@ export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, ses
     response.set('Cache-Control', 'no-store');
     next();
   });
+  api.use('/itinerary', express.json({ limit: '256kb' }));
   api.use(express.json({ limit: '32kb' }));
   api.use(cookieParser());
   api.use(createHealthRouter(checkDatabase));
   api.use(limit(180, 1));
   api.use('/destinations', destinationRoutes);
   api.post('/travel/search', limit(12, 1), validateBody(travelSearch), (req, res, next) => {
-    if (sessions.hasCookie(req) && ['hotel', 'flight'].includes(req.validated.mode)) return sessions.require(req, res, next);
+    if (sessions.hasCookie(req) && (['hotel', 'flight'].includes(req.validated.mode) || process.env.GOOGLE_ROUTES_KEY)) return sessions.require(req, res, next);
     next();
   }, async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ success: true, data: await searchTravel(req.validated, Boolean(req.userId)) });
+    const data = await searchTravel(req.validated, Boolean(req.userId));
+    res.locals.unavailable = data.status === 'unavailable';
+    res.json({ success: true, data });
   });
   api.use('/travel', researchRoutes);
   api.use(['/auth', '/trips', '/itinerary', '/agent'], async (req, _res, next) => {

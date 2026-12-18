@@ -1,3 +1,4 @@
+import { applyReplan } from '../services/trip/itineraryService.js';
 import { Chat } from '../models/Chat.js';
 import { Itinerary } from '../models/Itinerary.js';
 import { runAgent } from '../services/ai/agent.js';
@@ -19,6 +20,7 @@ async function ownedChat(userId, conversationId) {
 export async function chat(request, response) {
   const { message, tripId, conversationId, preferDevice, deviceAnswer, expectedRevision, useGroq } = request.validated;
   const userId = request.userId;
+  const preferences = request.account.preferences;
   const previous = conversationId ? await ownedChat(userId, conversationId) : null;
   if (previous && tripId && String(previous.tripId) !== tripId) {
     throw new AppError(400, 'CHAT_TRIP_MISMATCH', 'Start a new conversation to switch trips.');
@@ -40,13 +42,15 @@ export async function chat(request, response) {
   }
   if (deviceTurn && !deviceAnswer) {
     return response.json({ success: true, data: { kind: 'device-request',
-      revision: previous?.updatedAt.toISOString(), history: recentMessages(history).slice(-4),
+      revision: previous?.updatedAt.toISOString(), preferences, history: recentMessages(history).slice(-4),
       trip: context && { origin: context.origin, destination: context.destination, startDate: context.startDate,
         endDate: context.endDate, travellers: context.travellers, currency: context.currency, budget: context.budget } } });
   }
   const result = deviceTurn
     ? { content: deviceAnswer, source: 'On-device AI' }
-    : await runAgent({ message, history, trip: context, itinerary, useGroq });
+    : await runAgent({ message, history, trip: context, itinerary, useGroq, preferences });
+  if (result.proposal?.type === 'activity') result.proposal.expectedVersion = itinerary.editVersion ?? 0;
+  if (result.proposal?.type === 'dates') result.proposal.expectedRevision = trip.revision;
   const messages = [{ role: 'user', content: message }, { role: 'assistant', ...result }];
   const saved = previous
     ? await Chat.findOneAndUpdate({ _id: previous._id, userId, updatedAt: previous.updatedAt }, {
@@ -55,6 +59,16 @@ export async function chat(request, response) {
     : await Chat.create({ userId, tripId: currentTripId ?? null, title: message.slice(0, 70), messages });
   if (!saved) throw new AppError(409, 'CHAT_CHANGED', 'The conversation changed in another tab. Reopen it before sending again.');
   response.json({ success: true, data: saved });
+}
+
+export async function confirmReplan(request, response) {
+  const chat = await ownedChat(request.userId, request.params.id);
+  const last = chat.messages.at(-1);
+  if (!chat.tripId || last?.proposal?.type !== 'replan' || String(last._id) !== request.validated.messageId) {
+    throw new AppError(409, 'PROPOSAL_CHANGED', 'Review the latest suggestion first.');
+  }
+  await applyReplan(request.userId, String(chat.tripId), last.proposal);
+  response.json({ success: true, data: null });
 }
 
 export async function list(request, response) {

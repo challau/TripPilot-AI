@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { User } from '../../models/User.js';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../../utils/AppError.js';
 
@@ -16,18 +17,24 @@ export function createSessions({ secret = localSecret, secure = false } = {}) {
       return Boolean(request.cookies[cookieName]);
     },
     set(response, user) {
-      const token = jwt.sign({}, secret, { ...claims, algorithm: 'HS256', subject: String(user._id), expiresIn: '7d' });
+      const token = jwt.sign({ version: user.sessionVersion ?? 0 }, secret, { ...claims, algorithm: 'HS256', subject: String(user._id), expiresIn: '7d' });
       response.cookie(cookieName, token, { ...options, maxAge });
     },
     clear(response) {
       response.clearCookie(cookieName, options);
     },
-    require(request, _response, next) {
+    async require(request, _response, next) {
+      const expired = () => new AppError(401, 'AUTH_REQUIRED', 'Sign in to continue.');
+      let payload;
       try {
-        request.userId = jwt.verify(request.cookies[cookieName], secret, { ...claims, algorithms: ['HS256'] }).sub;
+        payload = jwt.verify(request.cookies[cookieName], secret, { ...claims, algorithms: ['HS256'] });
       } catch {
-        throw new AppError(401, 'AUTH_REQUIRED', 'Sign in to continue.');
+        throw expired();
       }
+      const user = await User.findById(payload.sub);
+      if (!user || (payload.version ?? 0) !== user.sessionVersion) throw expired();
+      request.userId = user.id;
+      request.account = user;
       next();
     },
   };

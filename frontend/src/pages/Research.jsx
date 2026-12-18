@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, Search } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import NearbyVenues from '../components/travel/NearbyVenues.jsx';
 import BudgetSummary from '../components/budget/BudgetSummary.jsx';
 import { ErrorNotice, Loading } from '../components/common/Feedback.jsx';
 import { useRemote } from '../hooks/useRemote.js';
@@ -19,6 +20,7 @@ function Nearby({ place }) {
       <a className="text-link" href={'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(coordinates)} target="_blank" rel="noreferrer">Directions</a>
       <a className="text-link" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('restaurants near ' + coordinates)} target="_blank" rel="noreferrer">Restaurants</a>
     </div>
+    <NearbyVenues key={place.id} coordinates={[lat,lon]} name={place.name} />
     <h3>Within 5 km of {place.name}</h3>
     {loading && <Loading>Finding nearby places…</Loading>}
     <ErrorNotice message={error} />

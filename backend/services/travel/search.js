@@ -18,6 +18,8 @@ export const searchResult = z.discriminatedUnion('status', [
     status: z.literal('available'), source: label, area: z.string().max(400).optional(), live: z.boolean().optional(),
     items: z.array(z.object({ name: label, amount: z.number().positive().optional(),
       currency: z.string().regex(/^[A-Z]{3}$/).optional(), expiresAt: z.iso.datetime({ offset: true }).optional(),
+      refundable: z.boolean().optional(), changeable: z.boolean().optional(),
+      agencyUrls: z.array(z.url({ protocol: /^https$/ })).max(15).optional(),
       legs: z.array(leg).max(15).optional() })).max(8),
   }),
 ]);
@@ -30,7 +32,7 @@ export async function searchTravel(query, signedIn = false) {
   }
   try {
     const run = { flight: findFlights, hotel: findHotels, train: schedules, bus: schedules }[mode];
-    return searchResult.parse(await run(query));
+    return searchResult.parse(await run(query, signedIn));
   } catch (error) {
     if (mode === 'hotel' && error?.status === 403) {
       return unavailable('TripPilot cannot access Duffel Stays right now. You can still search on Booking.com.');
@@ -57,7 +59,7 @@ export async function searchForTrip(mode, trip, signedIn) {
     const first = item.legs[0], last = item.legs.at(-1);
     return first.line + ' · ' + first.from + ' ' + first.depart.replace('T',' ') + ' → ' + last.to + ' ' + last.arrive.replace('T',' ');
   });
-  const note = result.source === 'Transitous' ? 'Scheduled local times. See transfers and data credits in trip search.' :
+  const note = ['train','bus'].includes(mode) ? 'Scheduled local times. See transfers and data credits in trip search.' :
     (result.live ? 'Confirm the price with the provider.' : 'Test offers only.');
   return { source: result.source, sourceUrl: result.source === 'Transitous' ? 'https://transitous.org/sources/' : undefined,
     content: [header, choices.length ? choices.join('\n') : 'No matching results for these dates.', note].join('\n') };

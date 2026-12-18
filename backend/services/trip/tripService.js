@@ -19,9 +19,13 @@ export async function getTrip(userId, tripId, includeExpenses = false) {
 
 export async function listTrips(userId) {
   const trips = await Trip.find({ userId, deletedAt: null }).sort({ startDate: 1, _id: 1 }).limit(200).lean();
-  const plans = await Itinerary.find({ tripId: { $in: trips.map((trip) => trip._id) } }).select('tripId tripRevision').lean();
-  const revisions = new Map(plans.map((plan) => [String(plan.tripId), plan.tripRevision]));
-  return trips.map((trip) => ({ ...trip, hasItinerary: revisions.get(String(trip._id)) === trip.revision }));
+  const plans = await Itinerary.find({ tripId: { $in: trips.map((trip) => trip._id) } }).select('tripId tripRevision timeZone').lean();
+  const revisions = new Map(plans.map((plan) => [String(plan.tripId), plan]));
+  return trips.map(trip => {
+    const plan = revisions.get(String(trip._id));
+    const hasItinerary = plan?.tripRevision === trip.revision;
+    return { ...trip, hasItinerary, timeZone: hasItinerary ? plan.timeZone : undefined };
+  });
 }
 
 export async function updateTrip(userId, tripId, patch) {
@@ -29,9 +33,11 @@ export async function updateTrip(userId, tripId, patch) {
   if (patch.currency && patch.currency !== trip.currency && trip.expenses?.length) {
     throw new AppError(409, 'CURRENCY_LOCKED', 'Remove existing expenses before changing the trip currency.');
   }
+  const { expectedRevision, ...changes } = patch;
+  if (expectedRevision !== trip.revision) throw new AppError(409, 'TRIP_CHANGED', 'Reload this trip before saving. Your copy is out of date.');
   const previous = tripFields(trip);
-  const next = validated(tripInput, { ...previous, ...patch });
-  const planChanged = Object.keys(patch).some((key) => key !== 'status' && JSON.stringify(previous[key]) !== JSON.stringify(next[key]));
+  const next = validated(tripInput, { ...previous, ...changes });
+  const planChanged = Object.keys(changes).some((key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]));
   trip.set({ ...next, revision: trip.revision + Number(planChanged) });
   try {
     await trip.save();

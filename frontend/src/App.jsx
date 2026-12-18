@@ -9,6 +9,9 @@ const Explore = lazy(() => import('./pages/Explore.jsx'));
 const PhotoCredits = lazy(() => import('./pages/PhotoCredits.jsx'));
 const Research = lazy(() => import('./pages/Research.jsx'));
 const DestinationDetails = lazy(() => import('./pages/Explore.jsx').then((module) => ({ default: module.DestinationDetails })));
+const Account = lazy(() => import('./pages/Account.jsx'));
+const Access = lazy(() => import('./pages/Access.jsx'));
+const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Register = lazy(() => import('./pages/Register.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -27,11 +30,16 @@ export default function App() {
           <Route path="credits" element={<PhotoCredits />} />
           <Route path="research" element={<Research />} />
           <Route path="explore/:slug" element={<DestinationDetails />} />
+          <Route path="forgot" element={<Access key="forgot" mode="forgot" />} />
+          <Route path="reset" element={<Access key="reset" mode="reset" />} />
+          <Route path="verify" element={<Access key="verify" mode="verify" />} />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="plan" element={<PlanTrip />} />
           <Route path="assistant" element={<AITravelAssistant />} />
           <Route element={<RequireAuth />}>
+            <Route path="account" element={<Account />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="trips/:id" element={<TripDetails />} />
             <Route path="trips/:id/edit" element={<PlanTrip />} />

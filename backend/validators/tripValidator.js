@@ -23,7 +23,8 @@ const tripFields = z.strictObject({
   status: z.enum(['planning', 'confirmed', 'completed']),
 });
 
-export const tripPatch = tripFields.partial();
+const version = z.number().int().nonnegative();
+export const tripPatch = tripFields.partial().extend({ expectedRevision: version.optional() });
 export const tripInput = tripFields.extend({
   interests: tripFields.shape.interests.default([]),
   accommodation: tripFields.shape.accommodation.default('Flexible'),
@@ -44,9 +45,10 @@ export const tripInput = tripFields.extend({
 const activity = z.strictObject({
   slot: z.enum(['Morning', 'Afternoon', 'Evening']),
   title: text(140),
-  detail: text(400),
+  detail: text(400), done: z.boolean().optional(),
 });
 export const itineraryEdit = z.strictObject({
+  expectedVersion: version.optional(),
   overview: text(1000),
   days: z.array(z.strictObject({ date, title: text(120), activities: z.array(activity).min(1).max(3) })).min(1).max(30),
   travelTips: z.array(text(350)).max(12),

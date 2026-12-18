@@ -15,5 +15,5 @@ export const guestChatInput = chatInput.pick({ message: true, preferDevice: true
   history: z.array(z.strictObject({
     role: z.enum(['user', 'assistant']),
     content: z.string().max(1600),
-  })).max(6).default([]),
+  })).max(16).default([]),
 });

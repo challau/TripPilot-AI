@@ -6,7 +6,7 @@ let missingUserHash;
 
 export function publicUser(user) {
   if (!user) throw new AppError(401, 'AUTH_REQUIRED', 'Sign in to continue.');
-  return { id: user.id, name: user.name, email: user.email, preferences: user.preferences };
+  return { id: user.id, name: user.name, email: user.email, preferences: user.preferences, favourites: user.favourites, emailVerified: Boolean(user.emailVerified) };
 }
 
 export async function registerUser({ name, email, password }) {

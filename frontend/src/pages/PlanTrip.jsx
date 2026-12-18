@@ -36,7 +36,7 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
   const [start, setStart] = useState(trip?.startDate ?? draft.startDate);
   const [end, setEnd] = useState(trip?.endDate ?? draft.endDate);
   const [style, setStyle] = useState(trip?.travelStyle ?? draft.style);
-  const [selected, setSelected] = useState(trip?.interests ?? draft.interests);
+  const [selected, setSelected] = useState(trip?.interests ?? [...new Set([...draft.interests, ...(user?.preferences ?? []).filter(p => interests.includes(p))])]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,9 +67,9 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
         setBusy(false);
         return;
       }
-      const saved = trip ? await tripService.update(trip._id, payload) : await tripService.create(payload);
+      const saved = trip ? await tripService.update(trip._id, { ...payload, expectedRevision: trip.revision }) : await tripService.create(payload);
       let message = '';
-      if (!trip) {
+      if (!trip || saved.revision !== trip.revision) {
         try {
           await tripService.generate(saved._id);
         } catch (issue) {
@@ -116,7 +116,7 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
         </div>
         <OptionField title="Accommodation" name="accommodation" options={accommodations} value={trip?.accommodation ?? 'Flexible'} />
         <OptionField title="Transportation" name="transportation" options={transport} value={trip?.transportation ?? 'Flexible'} />
-        <label className="field-full">Additional requirements<textarea rows={3} name="notes" maxLength={1000} defaultValue={trip?.notes} placeholder="Dietary needs, accessibility, or anything you want the plan to account for" /></label>
+        <label className="field-full">Additional requirements<textarea rows={3} name="notes" maxLength={1000} defaultValue={trip?.notes ?? user?.preferences.join(', ')} placeholder="Dietary needs, accessibility, or anything you want the plan to account for" /></label>
         {trip && <OptionField title="Trip status" name="status" options={['planning', 'confirmed', 'completed']} value={trip.status} />}
       </div>
     </fieldset>

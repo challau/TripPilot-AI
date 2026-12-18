@@ -1,3 +1,4 @@
+import { tripAction } from './tripActions.js';
 import { planIntent } from './agentPlanner.js';
 import { recentMessages } from './agentMemory.js';
 import { executeTool } from './agentExecutor.js';
@@ -9,14 +10,14 @@ import { planningReply } from './planningReply.js';
 import { tripDraft } from './tripDraft.js';
 import { searchForTrip } from '../travel/search.js';
 
-async function runModel({ message, history, trip, intent, groq }) {
+async function runModel({ message, history, trip, intent, groq, preferences }) {
   const safeTrip = trip ? {
     origin: trip.origin, destination: trip.destination, startDate: trip.startDate, endDate: trip.endDate,
     travellers: trip.travellers, currency: trip.currency, budget: trip.budget, travelStyle: trip.travelStyle,
     interests: trip.interests,
     accommodation: trip.accommodation, transportation: trip.transportation,
   } : null;
-  const context = safeTrip ? JSON.stringify(safeTrip) : 'No trip attached.';
+  const context = JSON.stringify({ trip: safeTrip, preferences });
   const messages = [
     ...recentMessages(history).slice(-4),
     { role: 'user', content: 'Planning context: ' + context + '\nTravel intent: ' + intent + '\nTraveller message: ' + message },
@@ -38,9 +39,10 @@ async function runModel({ message, history, trip, intent, groq }) {
   return parseResponse(response.content);
 }
 
-export async function runAgent({ message, history, trip, itinerary, usePrivateProviders = true, useGroq = false }) {
+export async function runAgent({ message, history, trip, itinerary, preferences = [], usePrivateProviders = true, useGroq = false }) {
   const deadline = Date.now() + 26000;
   const intent = planIntent(message, trip, history);
+  if (['expense','today','replan'].includes(intent)) return tripAction(intent, message, trip, itinerary);
   if (intent === 'spending') {
     if (trip?.spent == null) return { source: 'TripPilot', content: 'Open a saved trip and select Ask assistant to check your spending.' };
     const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: trip.currency });
@@ -56,7 +58,7 @@ export async function runAgent({ message, history, trip, itinerary, usePrivatePr
   const hosted = usePrivateProviders && (useGroq ? groqConfigured() : llmConfigured());
   if (hosted && !['activity', 'dates', 'budget', 'weather'].includes(intent)) {
     try {
-      return { content: await runModel({ message, history, trip, intent, groq: useGroq }),
+      return { content: await runModel({ message, history, trip, intent, groq: useGroq, preferences }),
         source: useGroq ? 'Groq · GPT-OSS 20B' : 'AI assistant' };
     } catch {
       // Preserve planning actions when the model or its response is unavailable.
@@ -64,7 +66,7 @@ export async function runAgent({ message, history, trip, itinerary, usePrivatePr
   }
   if (intent === 'general' && localEnabled()) {
     try {
-      return await localAnswer({ message, history, trip, deadline });
+      return await localAnswer({ message, history, trip, deadline, preferences });
     } catch {
       // Offline or busy local inference must not break the planner.
     }

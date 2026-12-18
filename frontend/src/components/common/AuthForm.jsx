@@ -83,6 +83,8 @@ export default function AuthForm({ registering }) {
         <ErrorNotice message={error} />
         <button type="submit" className="button" disabled={loading || busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Log in'}<ArrowRight size={17} aria-hidden="true" /></button>
       </form>
+      {!registering && <Link className="text-link" to="/forgot">Forgot password?</Link>}
+      {registering && <p className="source-note">Read how we handle your data in our <Link className="inline-link" to="/privacy">privacy policy</Link>.</p>}
       <p className="auth-switch">{registering ? 'Already have an account?' : 'New to TripPilot?'} <Link to={registering ? '/login' : '/register'} state={location.state}>{registering ? 'Log in' : 'Create an account'}</Link></p>
     </div>
     <figure className="auth-image">

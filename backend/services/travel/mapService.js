@@ -8,21 +8,24 @@ export async function geocode(name) {
   return [location.latitude, location.longitude];
 }
 
-export async function findPlaces(destination, query, key = process.env.GOOGLE_PLACES_KEY) {
+export async function findPlaces(destination, query, key = process.env.GOOGLE_PLACES_KEY, planning = false) {
   if (!key) return unavailable('Live places search is not configured.');
 
   try {
     const data = await providerJson('https://places.googleapis.com/v1/places:searchText', {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': key,
-        'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.googleMapsUri',
+        'X-Goog-FieldMask': planning
+          ? 'places.displayName,places.location,places.regularOpeningHours.periods,places.businessStatus'
+          : 'places.displayName,places.formattedAddress,places.googleMapsUri',
       },
       body: JSON.stringify({ textQuery: query + ' in ' + destination, maxResultCount: 5 }),
     });
     const items = (data.places ?? []).flatMap((place) => place.displayName?.text ? [{
       name: place.displayName.text,
+      ...(planning && { location: place.location, periods: place.regularOpeningHours?.periods, status: place.businessStatus }),
       address: place.formattedAddress || '',
       url: place.googleMapsUri || '',
     }] : []);

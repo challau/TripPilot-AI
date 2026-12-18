@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { api } from '../services/api.js';
 import { authService } from '../services/authService.js';
 import { forgetPreview } from '../services/guestPreview.js';
 import { AuthContext } from './authState.js';
@@ -26,6 +27,11 @@ export default function AuthProvider({ children }) {
     setSession({ user, loading: false });
   }
 
+  async function updateProfile(fields) {
+    const user = await api.patch('/auth/profile', fields);
+    setSession({ user, loading: false });
+  }
+
   async function logout() {
     await authService.logout();
     forgetPreview();
@@ -33,5 +39,5 @@ export default function AuthProvider({ children }) {
     window.location.replace('/');
   }
 
-  return <AuthContext.Provider value={{ ...session, authenticate, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ...session, authenticate, updateProfile, logout }}>{children}</AuthContext.Provider>;
 }

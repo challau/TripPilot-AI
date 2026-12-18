@@ -1,3 +1,5 @@
+import { resolveStop, localClock } from '../services/travel/destinationTime.js';
+import { forecast } from '../services/travel/weatherService.js';
 import { Trip } from '../models/Trip.js';
 import { AppError } from '../utils/AppError.js';
 import { generateItinerary } from '../services/trip/itineraryService.js';
@@ -29,6 +31,18 @@ export async function importPreview(request, response) {
 
 export async function list(request, response) {
   response.json({ success: true, data: await listTrips(request.userId) });
+}
+
+export async function brief(request, response) {
+  const trip = await getTrip(request.userId, request.params.id);
+  const stop = await resolveStop(trip.destination);
+  const clock = localClock(stop.timeZone);
+  const weather = await forecast({ ...tripFieldsForWeather(trip), ...stop });
+  response.json({ success: true, data: { clock, weather, ...stop, checkedAt: new Date().toISOString() } });
+}
+
+function tripFieldsForWeather({ destination, startDate, endDate }) {
+  return { destination, startDate, endDate };
 }
 
 export async function read(request, response) {

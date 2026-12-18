@@ -32,7 +32,7 @@ Use Node.js 22.13+ in the 22 series or Node.js 24+, npm and MongoDB. The core pl
 For a fresh checkout of this version, run the following commands.
 
 ```bash
-git clone --branch codex/trippilot-travel-tools https://github.com/challau/TripPilot-AI.git
+git clone --branch main https://github.com/challau/TripPilot-AI.git
 cd TripPilot-AI
 ```
 

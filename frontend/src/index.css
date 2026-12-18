@@ -30,6 +30,26 @@
 :root:has(meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 :root:has(meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 * { box-sizing: border-box; }
+.comparison-tray { margin-top: 20px; border-top: 1px solid var(--line); padding: 14px; color: var(--ink); background: var(--surface); border-radius: 18px; }
+.comparison-options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(245px,100%),1fr)); }
+.comparison-options article { padding: 14px; border-radius: 12px; background: var(--tint); overflow-wrap: anywhere; }
+.comparison-tray .comparison-options .stack { gap: 7px; font-size: .9rem; }
+.trip-day .section-title { align-items: center; margin: 0; }
+.trip-day h2 { font-size: 1.7rem; }
+.day-task { display: grid; grid-template-columns: 100px 1fr auto; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-block: 10px; overflow-wrap: anywhere; }
+.day-task > span { color: var(--muted); font-size: .9rem; }
+.venue-list { border-top: 1px solid var(--line); padding-top: 18px; margin-block: 12px; }
+.venue-list .research-row { color: var(--accent); overflow-wrap: anywhere; }
+.venue-list .research-row span:last-child { white-space: nowrap; }
+@media(max-width: 600px) {
+  .day-task { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .day-task > span { grid-column: 1/-1; }
+  .trip-day .section-title { align-items: start; flex-wrap: wrap; }
+}
+.shell.narrow-page { max-width: 740px; overflow-wrap: anywhere; }
+.narrow-page summary { font-weight: 700; padding-block: 8px; }
+.narrow-page h2 { font-size: 1.45rem; }
+.narrow-page form { margin-top: 14px; }
 body { margin: 0; min-width: 320px; }
 main { min-height: 65vh; }
 h1, h2, h3, p, figure, blockquote, dl, dd, ol, ul { margin: 0; }

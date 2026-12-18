@@ -10,7 +10,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { createApp } from '../app.js';
 import { seedCatalog } from '../services/tools/searchDestinations.js';
 
-for (const key of ['DUFFEL_ACCESS_TOKEN','GOOGLE_PLACES_KEY','LLM_API_KEY','OPENAI_API_KEY','MONGODB_URI','GROQ_API_KEY']) delete process.env[key];
+for (const key of ['DUFFEL_ACCESS_TOKEN','GOOGLE_ROUTES_KEY','GOOGLE_PLACES_KEY','LLM_API_KEY','OPENAI_API_KEY','MONGODB_URI','GROQ_API_KEY']) delete process.env[key];
 const localAI = process.env.QA_LOCAL_AI === 'true';
 process.env.OLLAMA_ENABLED = String(localAI);
 const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
@@ -183,8 +183,12 @@ try {
     await btn('Search ' + tab.toLowerCase());
     await page.waitForSelector('.travel-option');
     assert.match(await page.locator('.travel-results').innerText(), /Test data only/);
+    await btn('Compare');
     console.log('PASS',tab,'fixture offers shown as test data');
   }
+  assert.match(await page.locator('.comparison-tray').innerText(), /9,120\.70/);
+  await btn('Clear comparison');
+  console.log('PASS comparison subtotal and clear');
   delete process.env.DUFFEL_ACCESS_TOKEN;
   globalThis.fetch = originalFetch;
   for (const keep of [true, false]) {
