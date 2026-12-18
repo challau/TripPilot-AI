@@ -297,6 +297,23 @@ progress.is-over { accent-color: var(--danger); }
 }
 
 .planner-layout[hidden] { display: none; }
+.preview-check { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.preview-check input { width: 20px; min-height: 20px; flex: none; }
+.ledger { scroll-margin-top: 20px; margin-bottom: 28px; }
+.ledger .section-title { align-items: center; flex-wrap: wrap; }
+.ledger-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap: 18px; }
+.ledger-summary dt { color: var(--muted); font-size: .9rem; }
+.ledger-summary dd { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-summary .over dd { color: var(--danger); }
+.expense-form, .expense-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.expense-row { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; overflow-wrap: anywhere; }
+.expense-row > div:first-child { flex: 1 1 150px; }
+.expense-row .button-row { gap: 20px; }
+@media (max-width: 560px) {
+  .ledger-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ledger-summary dd { font-size: 1rem; }
+  .expense-row .button-row { width: 100%; }
+}
 .guide-research { margin-left: 16px; }
 .service-status { font-size: .9rem; background: var(--tint); text-align: center; padding: 8px 20px; }
 .model-control, .model-ready { background: var(--tint); padding: 12px 20px; font-size: .875rem; }
@@ -304,6 +321,11 @@ progress.is-over { accent-color: var(--danger); }
 .model-control .button { flex: none; }
 .model-control p, .research-row, .research-layout .button { overflow-wrap: anywhere; }
 .model-ready { color: var(--accent); }
+.chat-model summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; background: var(--tint); padding: 12px 20px; font-size: .875rem; font-weight: 650; }
+.chat-model[open] summary svg { transform: rotate(180deg); }
+.model-control label { display: grid; align-items: center; grid-template-columns: auto 1fr; gap: 4px 10px; cursor: pointer; }
+.model-control label input { min-height: 18px; width: 18px; }
+.model-control label span { grid-column: 2; color: var(--muted); font-weight: 450; }
 .research-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: clamp(32px,5vw,72px); }
 .research-layout .budget-panel { position: static; }
 .research-layout h2 svg { display: inline; margin-right: 8px; color: var(--accent); }

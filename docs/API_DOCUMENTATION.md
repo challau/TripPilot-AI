@@ -17,6 +17,8 @@ Successful requests return `{ "success": true, "data": ... }`. A successful dele
 | POST | `/travel/estimate` | Send destination, days (1–30), travellers (1–24), currency, optional group budget and travelStyle. Returns allowances, source, conversion basis and estimated total. |
 | POST | `/travel/affordable` | Same as estimate without destination and with a required budget. Compares guides with available currency conversions. |
 | POST | `/travel/preview` | Accepts the trip body below. Returns a temporary itinerary without a database write or authenticated provider calls. |
+| GET | `/travel/ai` | Returns `local` when the configured Ollama server lists Qwen3 1.7B and `groq` when a key is configured. This does not validate a remote account or send a prompt. |
+| POST | `/travel/search` | Send `mode`, `destination`, `startDate` and the mode fields below. Flight and hotel offers require sign-in. Limited to 12 searches per minute per IP. |
 | POST | `/travel/ask` | Send message, optional preferDevice and up to six history entries containing role and content. No private trip or conversation IDs. |
 | POST | `/auth/register` | Accepts `name`, `email`, `password`. Creates an account and starts a session. |
 | POST | `/auth/login` | Accepts `email`, `password`. Starts a session. |
@@ -30,13 +32,23 @@ Successful requests return `{ "success": true, "data": ... }`. A successful dele
 | --- | --- | --- |
 | GET | `/auth/me` | Current user's public profile |
 | POST / GET | `/trips` | Create a trip or list the user's trips |
+| POST | `/trips/import` | Provide a UUID `previewId` and validated trip `fields`. Repeating the import returns the same `tripId` for this account. The server rebuilds the itinerary. |
+| GET | `/trips/:id/budget` or `/trips/:id/expenses` | Owner’s ledger with `budgetMinor`, `estimatedMinor`, `actualMinor`, `remainingMinor`, `currency`, `byCategory` and `expenses`. Missing estimates are null. |
+| POST | `/trips/:id/expenses` | Send `requestId` (UUID), `description`, `date`, `currency`, `category` and positive integer `amountMinor`. A conflicting replay returns 409. |
+| PATCH / DELETE | `/trips/:id/expenses/:expenseId` | Patch with currency and changed fields except requestId. Delete returns 204. |
 | GET / PUT / DELETE | `/trips/:id` | Read, update selected fields or remove a trip |
 | POST | `/itinerary/generate` | Send `{ "tripId": "..." }` to build and save the itinerary for a trip |
 | GET | `/itinerary/:tripId` | Retrieve the current itinerary by **trip ID** |
 | PUT | `/itinerary/:id` | Update a plan by **itinerary ID** with `overview`, `days` and `travelTips` |
-| POST | `/agent/chat` | Send `message`. Supply `tripId` for trip context or `conversationId` to continue a conversation |
+| POST | `/agent/chat` | Send `message`. Supply `tripId` for trip context or `conversationId` to continue a conversation. Optional `useGroq: true` requests Groq for this turn. Guests cannot set this flag. |
 | GET | `/agent/conversations` | List conversation summaries, most recent first |
 | GET / DELETE | `/agent/conversations/:id` | Read a conversation with its messages or delete it |
+
+## Travel searches and spending
+
+Dates use YYYY-MM-DD. For `train` and `bus` add `origin` and optional `time` in HH:mm at origin. Include the country after a comma to distinguish locations. For `flight` add `origin`, adult `travellers` (1–9) and optional later `endDate`. Airport codes are supported. For `hotel` add `travellers`, `rooms` and a later `endDate`. An available response has a source and zero or more items. An unavailable response gives a reason. No reservations are made.
+
+Use whole yen for JPY and hundredths for the other supported trip currencies. Expense categories are `transportation`, `accommodation`, `localTransport`, `food`, `activities` and `miscellaneous`. The trip currency stays locked while expenses exist. A negative remaining balance indicates overspending.
 
 ## Device answers
 

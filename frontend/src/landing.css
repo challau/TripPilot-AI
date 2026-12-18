@@ -205,3 +205,34 @@
   .places-tools, .places-showcase .section-title { padding-right: 54px; }
   .travel-companion { --pilot-gap: 12px; --pilot-size: 62px; }
 }
+
+.trip-search { margin-bottom: 18px; }
+.trip-search summary { cursor: pointer; font-weight: 700; }
+.travel-form fieldset { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(80px,.6fr) auto; align-items: end; gap: 12px; min-width: 0; padding: 20px 0 0; }
+.travel-form fieldset.transit-fields { grid-template-columns: repeat(4,minmax(0,1fr)) auto; }
+.travel-form label { min-width: 0; font-size: .88rem; }
+.travel-form .place-input { position: relative; display: block; }
+.travel-form input { padding: 10px; }
+.travel-results { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; display: grid; gap: 12px; overflow-wrap: anywhere; }
+.travel-results .button-row { gap: 18px; }
+.travel-option { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
+.travel-leg { margin-top: 8px; font-size: .92rem; }
+.travel-leg p:last-child { font-variant-numeric: tabular-nums; font-size: .85rem; margin-top: 4px; }
+@media (max-width: 1160px) {
+  .travel-form fieldset, .travel-form fieldset.transit-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 860px) {
+  .quick-tabs { gap: 16px; justify-content: space-between; }
+  .quick-tabs button { flex-direction: column; padding: 12px 0; }
+  .travel-form fieldset, .travel-form fieldset.transit-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .travel-form .button { grid-column: 1 / -1; }
+  .travel-form label:nth-child(2) .place-options { left: auto; right: 0; }
+}
+@media (max-width: 590px) {
+  .quick-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 4px; }
+  .trip-search .quick-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .quick-tabs button { justify-content: center; font-size: .76rem; }
+  .travel-form input { font-size: .9rem; }
+  .travel-form input[type=date] { font-size: .8rem; padding-inline: 5px; }
+  .travel-form .place-options { min-width: min(264px,70vw); }
+}

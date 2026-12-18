@@ -14,6 +14,9 @@ import { itineraryRoutes } from './routes/itineraryRoutes.js';
 import { tripRoutes } from './routes/tripRoutes.js';
 import { createSessions } from './services/auth/session.js';
 import { AppError } from './utils/AppError.js';
+import { validateBody } from './middleware/validateMiddleware.js';
+import { travelSearch } from './validators/travelSearch.js';
+import { searchTravel } from './services/travel/search.js';
 
 export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, sessionOptions, proxyHops, staticDirectory }) {
   const app = express();
@@ -43,6 +46,13 @@ export function createApp({ allowedOrigins, checkDatabase = isDatabaseReady, ses
   api.use(createHealthRouter(checkDatabase));
   api.use(limit(180, 1));
   api.use('/destinations', destinationRoutes);
+  api.post('/travel/search', limit(12, 1), validateBody(travelSearch), (req, res, next) => {
+    if (sessions.hasCookie(req) && ['hotel', 'flight'].includes(req.validated.mode)) return sessions.require(req, res, next);
+    next();
+  }, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await searchTravel(req.validated, Boolean(req.userId)) });
+  });
   api.use('/travel', researchRoutes);
   api.use(['/auth', '/trips', '/itinerary', '/agent'], async (req, _res, next) => {
     if (req.originalUrl.split('?')[0] === '/api/auth/logout' || await checkDatabase()) return next();

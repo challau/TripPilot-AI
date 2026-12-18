@@ -11,6 +11,7 @@
     "start": "node server.js",
     "lint": "eslint .",
     "test": "node --test",
+    "test:browser": "node checks/travel.browser.js",
     "test:integration": "node --test checks/accounts.integration.js"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authService } from '../services/authService.js';
+import { forgetPreview } from '../services/guestPreview.js';
 import { AuthContext } from './authState.js';
 
 export default function AuthProvider({ children }) {
@@ -27,6 +28,7 @@ export default function AuthProvider({ children }) {
 
   async function logout() {
     await authService.logout();
+    forgetPreview();
     // Discard private state before the route guard can redirect back to a trip.
     window.location.replace('/');
   }

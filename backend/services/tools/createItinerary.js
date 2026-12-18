@@ -3,8 +3,6 @@ import { getGuide } from './searchDestinations.js';
 import { calculateBudget } from './calculateBudget.js';
 import { forecast } from '../travel/weatherService.js';
 import { findPlaces } from '../travel/mapService.js';
-import { findFlights } from '../travel/flightService.js';
-import { findHotels } from '../travel/hotelService.js';
 
 const fallbackThemes = ['Explore the historic centre', 'Visit a museum or local landmark', 'Walk through a nearby garden', 'Browse a local market', 'Explore a nearby neighbourhood', 'Find a scenic walking route'];
 
@@ -36,10 +34,8 @@ function draftDays(trip, guide, places) {
 
 export async function createItinerary(trip, { usePrivateProviders = true } = {}) {
   const guide = await getGuide(trip.destination);
-  const [weather, flights, hotels, places, estimatedExpenses] = await Promise.all([
+  const [weather, places, estimatedExpenses] = await Promise.all([
     forecast({ destination: trip.destination, startDate: trip.startDate, endDate: trip.endDate, coordinates: guide?.coordinates }),
-    usePrivateProviders ? findFlights(trip, guide?.airport) : null,
-    usePrivateProviders ? findHotels(trip, guide?.airport) : null,
     usePrivateProviders ? findPlaces(trip.destination, 'top sights') : {},
     calculateBudget(trip, guide),
   ]);
@@ -59,7 +55,7 @@ export async function createItinerary(trip, { usePrivateProviders = true } = {})
     transportation: (trip.transportation === 'Flexible' ? '' : trip.transportation + ' · ') + (guide?.transportation ?? 'Compare departure times and total transfer costs for your route.'),
     ...(guide?.coordinates?.length ? { coordinates: guide.coordinates } : weather.coordinates ? { coordinates: weather.coordinates } : {}),
     weather,
-    providers: { flights, hotels, places: places.status === 'available' ? places.source : null },
+    providers: { flights: null, hotels: null, places: places.status === 'available' ? places.source : null },
     source: 'TripPilot planning mode',
   };
 }

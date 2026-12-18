@@ -21,6 +21,7 @@ export function useChat(initialConversation = null, guest = false) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pendingMessage, setPendingMessage] = useState('');
+  const [useGroq, setUseGroq] = useState(false);
 
   async function send(message, tripId) {
     setBusy(true);
@@ -29,7 +30,8 @@ export function useChat(initialConversation = null, guest = false) {
     try {
       const fields = {
         message,
-        preferDevice: modelStatus().phase === 'ready',
+        preferDevice: !useGroq && modelStatus().phase === 'ready',
+        ...(!guest && useGroq && { useGroq: true }),
         ...(conversation ? { conversationId: conversation._id } : tripId ? { tripId } : {}),
       };
       let result = guest
@@ -55,7 +57,8 @@ export function useChat(initialConversation = null, guest = false) {
   function reset() {
     setConversation(null);
     setError('');
+    setUseGroq(false);
   }
 
-  return { conversation, busy, pendingMessage, error, send, reset };
+  return { conversation, busy, pendingMessage, error, send, reset, useGroq, setUseGroq };
 }

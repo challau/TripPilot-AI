@@ -9,8 +9,10 @@ export function tripFields(trip) {
   return { origin, destination, startDate, endDate, travellers, budget, currency, travelStyle, interests, accommodation, transportation, notes, status };
 }
 
-export async function getTrip(userId, tripId) {
-  const trip = await Trip.findOne({ _id: validated(id, tripId), userId, deletedAt: null });
+export async function getTrip(userId, tripId, includeExpenses = false) {
+  const query = Trip.findOne({ _id: validated(id, tripId), userId, deletedAt: null });
+  if (includeExpenses) query.select('+expenses');
+  const trip = await query;
   if (!trip) throw new AppError(404, 'TRIP_NOT_FOUND', 'Trip not found.');
   return trip;
 }
@@ -23,13 +25,19 @@ export async function listTrips(userId) {
 }
 
 export async function updateTrip(userId, tripId, patch) {
-  const trip = await getTrip(userId, tripId);
+  const trip = await getTrip(userId, tripId, Boolean(patch.currency));
+  if (patch.currency && patch.currency !== trip.currency && trip.expenses?.length) {
+    throw new AppError(409, 'CURRENCY_LOCKED', 'Remove existing expenses before changing the trip currency.');
+  }
   const previous = tripFields(trip);
   const next = validated(tripInput, { ...previous, ...patch });
   const planChanged = Object.keys(patch).some((key) => key !== 'status' && JSON.stringify(previous[key]) !== JSON.stringify(next[key]));
   trip.set({ ...next, revision: trip.revision + Number(planChanged) });
   try {
-    return await trip.save();
+    await trip.save();
+    const saved = trip.toObject();
+    delete saved.expenses;
+    return saved;
   } catch (error) {
     if (error.name !== 'VersionError') throw error;
     throw new AppError(409, 'TRIP_CHANGED', 'This trip changed. Reload it and try again.');

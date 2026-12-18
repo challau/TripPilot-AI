@@ -1,4 +1,7 @@
 export function planIntent(message, trip, history = []) {
+  if (/\b(?:spent|actual (?:expenses?|spending)|remaining budget|money left|how much (?:is )?left|record (?:an? )?expense)\b/i.test(message)) return 'spending';
+  if (trip && /\b(?:search|find|show|check|compare|look up)\b/i.test(message) && /\b(?:flights?|hotels?|trains?|bus|buses)\b/i.test(message) &&
+      !/\b(?:swap|replace|change|reschedule)\b/i.test(message)) return 'search';
   const draft = history.at(-1)?.proposal?.type === 'tripDraft';
   if (
     /\b(?:swap|replace)\b.*\b(?:day|morning|afternoon|evening|activity|walk|itinerary)\b|change.*activity/i.test(

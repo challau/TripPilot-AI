@@ -11,9 +11,11 @@ import { formatDate, todayIso } from '../utils/formatDate.js';
 import { currencies, styles } from '../utils/planningOptions.js';
 import { useAuth } from '../context/authState.js';
 import { api } from '../services/api.js';
+import { rememberPreview, forgetPreview } from '../services/guestPreview.js';
 import BudgetSummary from '../components/budget/BudgetSummary.jsx';
 import ItineraryDays from '../components/itinerary/ItineraryDays.jsx';
 import TravelNotes from '../components/travel/TravelNotes.jsx';
+import TravelSearch from '../components/travel/TravelSearch.jsx';
 import PlaceInput from '../components/destination/PlaceInput.jsx';
 import { destinationService } from '../services/destinationService.js';
 
@@ -59,7 +61,8 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
     try {
       if (!user) {
         const plan = await api.post('/travel/preview', payload);
-        onGuestPlan({ plan, destination: payload.destination });
+        rememberPreview(payload);
+        onGuestPlan({ plan, destination: payload.destination, fields: payload });
         window.scrollTo(0, 0);
         setBusy(false);
         return;
@@ -95,7 +98,7 @@ function TripForm({ trip, draft, preview, onPreview, onGuestPlan }) {
       <legend>Travellers and budget</legend>
       <div className="form-grid form-grid-three">
         <label>Travellers<input name="travellers" type="number" min={1} max={24} defaultValue={trip?.travellers ?? draft.travellers} onChange={(event) => onPreview((c) => ({ ...c, travellers: event.target.value }))} required /></label>
-        <label>Group budget<input name="budget" type="number" min={1} max={100000000} step="0.01" defaultValue={trip?.budget ?? draft.budget} onChange={(event) => onPreview((c) => ({ ...c, budget: event.target.value }))} placeholder="25000" required /></label>
+        <label>Group budget<input name="budget" type="number" min={1} max={100000000} step={preview.currency === 'JPY' ? 1 : 0.01} defaultValue={trip?.budget ?? draft.budget} onChange={(event) => onPreview((c) => ({ ...c, budget: event.target.value }))} placeholder="25000" required /></label>
         <OptionField title="Currency" name="currency" options={currencies} value={preview.currency} onChange={(event) => onPreview((c) => ({ ...c, currency: event.target.value }))} />
       </div>
     </fieldset>
@@ -161,11 +164,17 @@ function PlannerWorkspace({ data, draft }) {
     <PlannerAside preview={preview} />
     </div>
     {guestPlan && <div className="stack">
-      <div className="section-title"><h2>{guestPlan.destination}</h2><button className="button secondary" onClick={() => setGuestPlan(null)}>Adjust trip</button></div>
+      <div className="section-title"><h2>{guestPlan.destination}</h2><button className="button secondary" onClick={() => { forgetPreview(); setGuestPlan(null); }}>Adjust trip</button></div>
+      <div className="panel section-title">
+        <div><h3>Keep this itinerary</h3><p>Your latest preview stays in this tab for one hour. Save it to track spending and edit activities.</p></div>
+        <div className="button-row"><Link className="button" to="/register">Sign up and save trip</Link>
+          <Link className="text-link" to="/login">Log in and save</Link></div>
+      </div>
+      <TravelSearch trip={guestPlan.fields} />
       <div className="itinerary-layout"><ItineraryDays plan={guestPlan.plan} /><BudgetSummary expenses={guestPlan.plan.estimatedExpenses} /></div>
       <TravelNotes plan={guestPlan.plan} destination={guestPlan.destination} />
     </div>}
-    {!user && !guestPlan && <p className="source-note">Guest plans close when you leave this page. Sign in before planning to save your itinerary.</p>}
+    {!user && !guestPlan && <p className="source-note">Preview your trip first. You can save it when you sign up or log in.</p>}
   </>;
 }
 

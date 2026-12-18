@@ -12,6 +12,10 @@ Trip, itinerary and conversation routes check the authenticated user. Removing a
 
 Collection definitions and indexes are in [the Mongoose models](../backend/models).
 
+Guest imports use a partial unique index on `trips(userId, previewId)` for string preview identifiers. The guest browser holds the latest preview inputs for up to an hour of reuse. No guest document is created before import. A retry can finish generating a missing itinerary without duplicating the parent trip.
+
+The current implementation embeds up to 1,000 actual expenses in each trip. Each payment has a subdocument ID, UUID request ID, description, local date, category, currency, positive integer amount in minor units and timestamps. The usual trip projection excludes expenses. The expense service checks the owner and deletion state, uses optimistic concurrency, rejects conflicting retries, and derives the balance from the stored payments. Trip deletion hides the ledger with the parent. A separate collection below remains a possible future migration.
+
 ## Target data model for the personal travel agent
 
 The five models above describe repository baseline `3b0a1d3`. The tables below specify proposed additions. Existing `chats` is the conversations collection. Keep one authoritative itinerary per trip for the MVP. Dates of travel are local calendar dates in `YYYY-MM-DD` form. Write/fetch/expiry timestamps are BSON Dates in UTC. References use ObjectId unless specified.

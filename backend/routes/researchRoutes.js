@@ -14,12 +14,18 @@ import { createItinerary } from '../services/tools/createItinerary.js';
 import { runAgent } from '../services/ai/agent.js';
 import { planIntent } from '../services/ai/agentPlanner.js';
 import { tripDraft } from '../services/ai/tripDraft.js';
+import { localAvailable } from '../services/ai/localModel.js';
+import { groqConfigured } from '../services/ai/llmService.js';
 
 const coordinate = (limit) => z.string().trim().regex(/^[+-]?\d+(?:\.\d+)?$/).pipe(z.coerce.number().min(-limit).max(limit));
 const point = z.strictObject({ lat: coordinate(90), lon: coordinate(180) });
 
 export const researchRoutes = Router();
 researchRoutes.use(limit(45, 1));
+researchRoutes.get('/ai', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: { local: await localAvailable(), groq: groqConfigured() } });
+});
 researchRoutes.post('/preview', limit(10, 1), validateBody(tripInput), async (req, res) => {
   const data = await createItinerary(req.validated, { usePrivateProviders: false });
   res.json({ success: true, data });

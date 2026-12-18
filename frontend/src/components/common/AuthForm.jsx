@@ -1,8 +1,9 @@
 import { ArrowRight, Eye, EyeOff, MapPin } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/authState.js';
 import { ErrorNotice } from './Feedback.jsx';
+import { pendingPreview, importPreview, forgetPreview } from '../../services/guestPreview.js';
 
 export default function AuthForm({ registering }) {
   const nameId = useId();
@@ -10,14 +11,43 @@ export default function AuthForm({ registering }) {
   const passwordId = useId();
   const { user, loading, authenticate } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [savedPath, setSavedPath] = useState('');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [preview] = useState(pendingPreview);
+  const [save, setSave] = useState(Boolean(preview));
+  const [retry, setRetry] = useState(false);
   const from = location.state?.from;
   const target = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/dashboard';
 
-  if (user) return <Navigate to={target} replace />;
+  if (savedPath || (user && !busy && !retry)) return <Navigate to={savedPath || target} replace />;
+
+  async function finish() {
+    setBusy(true);
+    setError('');
+    try {
+      if (save) {
+        if (pendingPreview()?.previewId !== preview.previewId) throw new Error('Your preview expired. Please create a new plan.');
+        setSavedPath(await importPreview(preview));
+      } else {
+        forgetPreview();
+        setSavedPath(target);
+      }
+    } catch (issue) {
+      setRetry(true);
+      setError(issue.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (retry) return <section className="shell page stack">
+    <h1>You're signed in</h1><p>We couldn't confirm that your trip was saved.</p>
+    <ErrorNotice message={error} />
+    <div className="button-row"><button className="button" disabled={busy} onClick={finish}>Retry save</button>
+      <Link to="/dashboard" onClick={forgetPreview}>Go to my trips</Link></div>
+  </section>;
 
   async function submit(event) {
     event.preventDefault();
@@ -26,7 +56,7 @@ export default function AuthForm({ registering }) {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
       await authenticate(registering ? 'register' : 'login', values);
-      navigate(target, { replace: true });
+      await finish();
     } catch (issue) {
       setError(issue.message);
     } finally {
@@ -48,6 +78,8 @@ export default function AuthForm({ registering }) {
             <button type="button" className="icon-button" aria-pressed={visible} aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
           </div>
         </div>
+        {preview && <label className="preview-check"><input type="checkbox" checked={save} onChange={event => setSave(event.target.checked)} />
+          Save my {preview.fields.destination} trip with this account and refresh travel details</label>}
         <ErrorNotice message={error} />
         <button type="submit" className="button" disabled={loading || busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Log in'}<ArrowRight size={17} aria-hidden="true" /></button>
       </form>

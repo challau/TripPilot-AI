@@ -6,6 +6,7 @@ export const chatInput = z.strictObject({
   tripId: id.optional(),
   conversationId: id.optional(),
   preferDevice: z.boolean().optional(),
+  useGroq: z.boolean().optional(),
   deviceAnswer: z.string().trim().min(1).max(4000).optional(),
   expectedRevision: z.iso.datetime().optional(),
 });

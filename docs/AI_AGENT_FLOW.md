@@ -2,9 +2,17 @@
 
 The chat API loads the signed-in user's conversation and, when attached, their trip and current itinerary. The planner identifies the request. A natural-language trip request can become a draft in the planning form. A request to edit dates or an activity can produce a proposal the traveller reviews and applies.
 
-## Model-assisted answers
+## Model selection
 
-1. `agent.js` assembles the current trip and up to ten recent messages. `llmService.js` sends those to the configured Chat Completions provider.
+Trip creation, activity and date proposals, spending, estimates, weather and searches for a saved trip use the dedicated handlers. The assistant labels each response with its source. The browser may request a device answer for general questions.
+
+With `OLLAMA_ENABLED=true`, open-ended questions can use Qwen3 1.7B through the [Ollama chat API](https://docs.ollama.com/api/chat) at the fixed loopback endpoint. Both guest and signed-in sessions can use this path. The assistant includes up to four recent turns capped at 600 characters each, plus basic context for an attached trip. Ollama has no write tools. Its answer must be a nonempty assistant message. The local model cannot verify availability or perform a booking.
+
+Groq requires a backend key and an explicit signed-in chat selection. The UI resets that choice on a new chat. If Groq fails, the assistant can use local inference for general questions and existing planning handlers for travel queries. Credentials stay on the server. Test this path with `npm --prefix backend test` using simulated responses. To exercise the actual local model in Chrome after building the frontend, run `QA_LOCAL_AI=true npm --prefix backend run test:browser`.
+
+## Hosted model tool calls
+
+1. `agent.js` assembles selected trip fields and up to four recent messages. `llmService.js` sends those to the selected Chat Completions provider. The Groq path uses a fixed endpoint and the [Llama 3.3 70B model](https://console.groq.com/docs/model/llama-3.3-70b-versatile).
 2. The provider can select registered functions for destination search, places, weather, budget calculation or an itinerary draft.
 3. `agentExecutor.js` validates arguments against the tool's Zod schema, executes the named tool and validates its result.
 4. The agent allows up to three tool rounds with at most three calls per round. Model requests share a 16-second deadline. A final model call requests the answer if the tool rounds are exhausted.

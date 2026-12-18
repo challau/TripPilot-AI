@@ -13,11 +13,11 @@ export async function getItinerary(userId, tripId) {
   return plan;
 }
 
-export async function generateItinerary(userId, tripId) {
+export async function generateItinerary(userId, tripId, options) {
   const trip = await getTrip(userId, tripId);
   const existing = await Itinerary.findOne({ tripId, tripRevision: trip.revision });
   if (existing) return existing;
-  const plan = await createItinerary(tripFields(trip));
+  const plan = await createItinerary(tripFields(trip), options);
   return saveTrip({ userId, tripId, revision: trip.revision, plan, approved: true });
 }
 

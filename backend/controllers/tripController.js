@@ -1,9 +1,30 @@
 import { Trip } from '../models/Trip.js';
+import { AppError } from '../utils/AppError.js';
+import { generateItinerary } from '../services/trip/itineraryService.js';
 import { getTrip, listTrips, removeTrip, updateTrip } from '../services/trip/tripService.js';
 
 export async function create(request, response) {
   const trip = await Trip.create({ userId: request.userId, ...request.validated });
   response.status(201).json({ success: true, data: trip });
+}
+
+// Only accept validated requirements. Rebuild the plan on the server so a browser
+// cannot insert fabricated provider results, another owner's ID or arbitrary links.
+export async function importPreview(request, response) {
+  const { previewId, fields } = request.validated;
+  const key = { userId: request.userId, previewId };
+  let trip;
+  try {
+    trip = await Trip.findOneAndUpdate(key, { $setOnInsert: fields }, {
+      upsert: true, returnDocument: 'after', runValidators: true,
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    trip = await Trip.findOne(key);
+  }
+  if (!trip || trip.deletedAt) throw new AppError(409, 'PREVIEW_REMOVED', 'This saved trip has been deleted.');
+  if (trip.revision === 0) await generateItinerary(request.userId, String(trip._id), { usePrivateProviders: false });
+  response.json({ success: true, data: { tripId: trip._id } });
 }
 
 export async function list(request, response) {

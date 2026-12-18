@@ -7,6 +7,8 @@ import { getTrip, tripFields } from '../services/trip/tripService.js';
 import { validated } from '../middleware/validateMiddleware.js';
 import { id } from '../validators/tripValidator.js';
 import { AppError } from '../utils/AppError.js';
+import { ledger } from '../services/trip/expenseService.js';
+import { scale } from '../validators/expenseValidator.js';
 
 async function ownedChat(userId, conversationId) {
   const chat = await Chat.findOne({ _id: validated(id, conversationId), userId });
@@ -15,7 +17,7 @@ async function ownedChat(userId, conversationId) {
 }
 
 export async function chat(request, response) {
-  const { message, tripId, conversationId, preferDevice, deviceAnswer, expectedRevision } = request.validated;
+  const { message, tripId, conversationId, preferDevice, deviceAnswer, expectedRevision, useGroq } = request.validated;
   const userId = request.userId;
   const previous = conversationId ? await ownedChat(userId, conversationId) : null;
   if (previous && tripId && String(previous.tripId) !== tripId) {
@@ -26,7 +28,13 @@ export async function chat(request, response) {
   const itinerary = trip ? await Itinerary.findOne({ tripId: currentTripId, tripRevision: trip.revision }).lean() : null;
   const history = previous?.messages ?? [];
   const context = trip ? tripFields(trip) : null;
-  const deviceTurn = preferDevice && planIntent(message, context, history) === 'general';
+  const intent = planIntent(message, context, history);
+  const deviceTurn = preferDevice && intent === 'general';
+  if (intent === 'spending' && trip) {
+    const { actualMinor, remainingMinor } = await ledger(userId, currentTripId);
+    context.spent = actualMinor / scale(trip.currency);
+    context.remaining = remainingMinor / scale(trip.currency);
+  }
   if (deviceAnswer && (!deviceTurn || (previous && previous.updatedAt.toISOString() !== expectedRevision))) {
     throw new AppError(409, 'CHAT_CHANGED', 'Reopen the conversation and send your question again.');
   }
@@ -38,7 +46,7 @@ export async function chat(request, response) {
   }
   const result = deviceTurn
     ? { content: deviceAnswer, source: 'On-device AI' }
-    : await runAgent({ message, history, trip: context, itinerary });
+    : await runAgent({ message, history, trip: context, itinerary, useGroq });
   const messages = [{ role: 'user', content: message }, { role: 'assistant', ...result }];
   const saved = previous
     ? await Chat.findOneAndUpdate({ _id: previous._id, userId, updatedAt: previous.updatedAt }, {

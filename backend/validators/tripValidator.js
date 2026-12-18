@@ -31,6 +31,10 @@ export const tripInput = tripFields.extend({
   notes: tripFields.shape.notes.default(''),
   status: tripFields.shape.status.default('planning'),
 }).superRefine((trip, context) => {
+  const factor = trip.currency === 'JPY' ? 1 : 100;
+  if (Math.round(trip.budget * factor) / factor !== trip.budget) {
+    context.addIssue({ code: 'custom', path: ['budget'], message: factor === 1 ? 'Enter whole yen.' : 'Use at most two decimal places.' });
+  }
   const duration = (Date.parse(trip.endDate) - Date.parse(trip.startDate)) / millisecondsPerDay;
   if (duration < 0 || duration > 29) {
     context.addIssue({ code: 'custom', path: ['endDate'], message: 'Choose a return date on or after departure and a trip of up to 30 days.' });

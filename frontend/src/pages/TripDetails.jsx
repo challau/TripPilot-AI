@@ -2,9 +2,11 @@ import { ArrowLeft, CalendarDays, MapPin, MessageCircle, Trash2, Users } from 'l
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BudgetSummary from '../components/budget/BudgetSummary.jsx';
+import Expenses from '../components/budget/Expenses.jsx';
 import { EmptyState, ErrorNotice, Loading } from '../components/common/Feedback.jsx';
 import ItineraryDays from '../components/itinerary/ItineraryDays.jsx';
 import TravelNotes from '../components/travel/TravelNotes.jsx';
+import TravelSearch from '../components/travel/TravelSearch.jsx';
 import { useTripState } from '../context/tripState.js';
 import { useRemote } from '../hooks/useRemote.js';
 import { tripService } from '../services/tripService.js';
@@ -55,10 +57,13 @@ function TripWorkspace({ trip, itinerary }) {
         {plan && <p>{plan.overview}</p>}
       </div>
       <div className="button-row"><Link className="button" to={'/assistant?' + new URLSearchParams({ trip: trip._id })}><MessageCircle size={18} aria-hidden="true" />Ask assistant</Link>
+        <a className="button secondary" href="#expenses">Expenses</a>
         <Link className="button secondary" to={'/trips/' + trip._id + '/edit'}>Edit trip</Link></div>
     </header>
     {!plan && location.state?.message && <p role="status" className="notice">{location.state.message}</p>}
     <ErrorNotice message={error} />
+    <TravelSearch trip={trip} />
+    <Expenses key={plan?._id ?? 'pending'} tripId={trip._id} />
     {plan ? <>
       <div className="itinerary-layout"><ItineraryDays plan={plan} onSave={setPlan} /><BudgetSummary expenses={plan.estimatedExpenses} /></div>
       <TravelNotes plan={plan} destination={trip.destination} />

@@ -1,9 +1,8 @@
-import { ArrowUpRight, ChevronDown, Maximize2, Minus, Plus, Send, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowUpRight, Maximize2, Minus, Plus, Send, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useMatch } from 'react-router-dom';
 import { useAuth } from '../../context/authState.js';
 import { useChat } from '../../hooks/useChat.js';
-import { modelStatus, subscribeModel } from '../../services/deviceModel.js';
 import DeviceModelControl from './DeviceModelControl.jsx';
 import './TravelCompanion.css';
 
@@ -114,17 +113,6 @@ function Source({ url }) {
   return <a href={url} target="_blank" rel="noreferrer">{label} <ArrowUpRight size={14} /></a>;
 }
 
-function ModelOptions() {
-  const { phase } = useSyncExternalStore(subscribeModel, modelStatus);
-  return <details className="pilot-model">
-    <summary>
-      {phase === 'ready' ? 'On-device AI is ready' : phase === 'loading' ? 'Loading on-device AI…' : 'Enable free on-device AI'}
-      <ChevronDown size={16} aria-hidden="true" />
-    </summary>
-    <DeviceModelControl />
-  </details>;
-}
-
 function ChatPanel({ chat, tripId, guest, minimize, hide, message, setMessage }) {
   const panel = useRef(null);
   const log = useRef(null);
@@ -198,7 +186,7 @@ function ChatPanel({ chat, tripId, guest, minimize, hide, message, setMessage })
       </Link>}
       {error && <p role="alert">{error}</p>}
     </div>
-    <ModelOptions />
+    <DeviceModelControl chat={chat} guest={guest} compact />
     <form className="pilot-composer" onSubmit={event => { event.preventDefault(); ask(message); }}>
       <input type="text" aria-label="Ask TripPilot" autoComplete="off" maxLength={1600} enterKeyHint="send"
         value={message} onChange={event => setMessage(event.target.value)} placeholder="Ask TripPilot…" />
@@ -226,7 +214,9 @@ function Companion({ tripId, guest }) {
 
   const minimize = useCallback(() => {
     setMode('closed');
-    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+    });
   }, []);
 
   useEffect(() => {

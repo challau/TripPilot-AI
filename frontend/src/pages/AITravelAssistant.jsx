@@ -122,10 +122,10 @@ function AssistantSession({ tripId, initial, guest }) {
             </select>
           </label>}
       </div>
-      <DeviceModelControl />
+      <DeviceModelControl chat={chat} guest={guest} />
       <div ref={messages} className="chat-messages" aria-live="polite" aria-busy={chat.busy}>
         {!chat.conversation?.messages.length && !chat.pendingMessage && <EmptyState icon={Compass} title="What are you planning?">
-          <p>Ask about places, weather or costs. Enable on-device AI for other questions.</p>
+          <p>Ask about places, weather or costs, or tell me what kind of trip you have in mind.</p>
           <div className="chat-suggestions">{examples[currentTripId ? 'trip' : 'general'].map((example) =>
             <button className="chip" key={example} type="button" disabled={chat.busy} onClick={() => send(example)}>{example}</button>)}</div>
         </EmptyState>}
